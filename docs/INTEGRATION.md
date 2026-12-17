@@ -19,27 +19,22 @@ tokens before / 8 after the peak. One prompt per 8 examples; a small instruct mo
 token, the probability of the digits 0–9 (no generation). Score = Pearson correlation between E[level]
 and the oriented, unnormalized true activation over all tokens (`sim_corr`); `token_auprc`, `ex_auprc`
 go to `jsonDetails` with the per-token predictions so the existing score-detail dialog can show them.
+Score of record (RESULTS §11–12): the mean of the null-calibrated z of `token_auprc` (this step) and of
+`exl_auprc` (Step 1b): the two have opposite biases (lexical lists vs. keyword stuffing) and their mean is the
+most balanced on every meta-evaluation (matching 0.96, broader / narrower / wrong pole 0.84 / 0.82 / 0.97).
 
 **Where it runs.** The autointerp server, next to the embedding model, as
 `POST /v1/score/simulation-logprob`. It needs a model server that returns prompt logprobs, which
 OpenRouter does not (that is why the Eleuther scorers run with `log_prob=False` today). vLLM with
 `prompt_logprobs=10` or HF `transformers` both work; `nscore/llm.py` is the MLX equivalent.
-Reference request/response models: `integration/autointerp_schemas.py`.
+Reference request/response models and handler: `integration/autointerp_route.py`.
 
 **Cost.** ~9–10k prompt tokens per explanation (53 examples × 33 tokens × ~4.5 tokens/row + 7 prompt
-headers). Qwen3-1.7B on an Apple M5: ~2.3 s. On a single L4/A10 with vLLM a 4B model prefills ≥10k tok/s,
+headers). Qwen3-4B 4-bit on an Apple M5: ~9 s; Qwen3-1.7B: ~2.3 s. On a single L4/A10 with vLLM a 4B model prefills ≥10k tok/s,
 so ≈1 s per explanation; all ~1.1M labels on Qwen3-8B ≈ 300 GPU-hours, so score lazily (on first view /
 on request) and cache. Two easy 2–3× savings: drop the "unknown\n" placeholder rows to a single token,
 and share one prompt across the K null labels by putting the explanation last (needs a format that
 re-lists only candidate tokens).
-
-## Step 2 — `np_logit_fit` (output side, for STEERING labels)
-
-Judge model sees the pole's top 15 promoted tokens (`pos_str` / `neg_str`, already on the Neuron row) and
-the label; score = P(Yes). ~300 prompt tokens, one forward pass. Shown with `lift` over the same label on
-K other neurons' token lists. Personas-style labels (“Student”, from steering + “Who are you?”) fit token
-lists worse; a steering judge (Gur-Arieh et al. 2025: steer at matched KL, judge picks the steered set
-among random-neuron sets) is the faithful version and can use the inference server's steering endpoint.
 
 ## Step 1b — API-only variant `np_sim_exl` (if no self-hosted model)
 
@@ -48,6 +43,14 @@ example that generates a single digit with `top_logprobs: 20`; score = Pearson(E
 the stratified held-out set. Works on OpenAI-compatible APIs that only return logprobs of generated tokens.
 ~53 requests × (~300 cached + ~45 new tokens) per explanation. Accuracy vs. the token-level version: §1 of
 RESULTS (`exl`).
+
+## Step 2 — `np_logit_fit` (output side, for STEERING labels)
+
+Judge model sees the pole's top 15 promoted tokens (`pos_str` / `neg_str`, already on the Neuron row) and
+the label; score = P(Yes). ~300 prompt tokens, one forward pass. Shown with `lift` over the same label on
+K other neurons' token lists. Personas-style labels (“Student”, from steering + “Who are you?”) fit token
+lists worse; a steering judge (Gur-Arieh et al. 2025: steer at matched KL, judge picks the steered set
+among random-neuron sets) is the faithful version and can use the inference server's steering endpoint.
 
 ## Step 3 — calibration so scores are comparable across neurons and score types
 
