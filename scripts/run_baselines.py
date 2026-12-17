@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 from nscore.examples import explainer_set, scoring_set  # noqa: E402
 from nscore.metrics import sim_metrics  # noqa: E402
 from nscore.models import resolve  # noqa: E402
-from nscore.scorers.simulation import simulate  # noqa: E402
+from nscore.scorers.simulation import example_metrics, simulate, simulate_examples  # noqa: E402
 from scripts.run_matching import cached_sim, items_from  # noqa: E402
 
 
@@ -41,6 +41,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sim", default="qwen3-4b-it")
     ap.add_argument("--n-items", type=int, default=40)
+    ap.add_argument("--mode", default="token", choices=["token", "exl"])
     args = ap.parse_args()
     mp = resolve(args.sim)
     rows = [json.loads(l) for l in open(ROOT / "data" / "neurons.jsonl")]
@@ -48,7 +49,7 @@ def main():
     rng = random.Random(0)
     rng.shuffle(items)
     pool = items_from(rows)
-    out = (ROOT / "results" / f"baselines_{args.sim}.jsonl").open("w")
+    out = (ROOT / "results" / f"baselines_{args.sim}{'_exl' if args.mode == 'exl' else ''}.jsonl").open("w")
     for n, it in enumerate(items[: args.n_items]):
         L, I = it["layer"], it["index"]
         pole = "POSITIVE" if it["pole"] == "BOTH" else it["pole"]
@@ -59,9 +60,14 @@ def main():
         labels = {"own": it["text"], "token_list": token_list_label(L, I, pole), "kitchen_sink": it["text"] + "; also " + "; also ".join(others)}
         res = {}
         for kind, text in labels.items():
-            key = {"sim": args.sim, "fs": 1, "text": text, "n": [L, I, pole], "set": "v1"}
-            m = sim_metrics(cached_sim(key, lambda: simulate(text, exs, mp)))
-            res[kind] = {"text": text, "sim_corr": m["sim_corr"], "token_auprc": m["token_auprc"]}
+            if args.mode == "exl":
+                key = {"sim": args.sim, "text": text, "n": [L, I, pole], "set": "v1", "mode": "exl"}
+                m = example_metrics(cached_sim(key, lambda: simulate_examples(text, exs, mp)))
+                res[kind] = {"text": text, "sim_corr": m["exl_corr"], "token_auprc": m["exl_auprc"], "exl_auroc": m["exl_auroc"]}
+            else:
+                key = {"sim": args.sim, "fs": 1, "text": text, "n": [L, I, pole], "set": "v1"}
+                m = sim_metrics(cached_sim(key, lambda: simulate(text, exs, mp)))
+                res[kind] = {"text": text, "sim_corr": m["sim_corr"], "token_auprc": m["token_auprc"]}
         out.write(json.dumps({"item": n, "layer": L, "index": I, "pole": pole, "type": it["type"], **res}) + "\n")
         out.flush()
         print(f"[{n + 1}] own {res['own']['sim_corr']:.3f} tok {res['token_list']['sim_corr']:.3f} sink {res['kitchen_sink']['sim_corr']:.3f} | {labels['token_list'][:70]}", file=sys.stderr)
@@ -69,6 +75,7 @@ def main():
 
 def summarize(path):
     rows = [json.loads(l) for l in open(path)]
+    print("(for *_exl files: sim_corr = exl_corr, token_auprc = exl_auprc)")
     for m in ["sim_corr", "token_auprc"]:
         own = np.array([r["own"][m] for r in rows])
         for b in ["token_list", "kitchen_sink"]:
