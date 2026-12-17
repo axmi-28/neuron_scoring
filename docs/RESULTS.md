@@ -53,16 +53,24 @@ the legacy example selection, not the simulator, is the bottleneck.
 
 Fraction of labels where the own label beats the variant (chance 0.5):
 
-| Qwen3-1.7B simulator | > broader | > narrower | > wrong pole |
-|---|---|---|---|
-| **`sim_corr`** | **0.79** | 0.66 | 0.71 |
-| **`token_auprc`** | 0.76 | **0.76** | **0.82** |
-| legacy protocol (AUROC) | 0.63 | 0.71 | n/a — pole ignored |
+| simulator | metric | > broader | > narrower | > wrong pole | paraphrase gap / broad gap |
+|---|---|---|---|---|---|
+| **4B** | **`token_auprc`** | **0.89** | **0.76** | **0.92** | 0.59 |
+| 4B | `sim_corr` | 0.79 | 0.74 | 0.84 | 0.59 |
+| 4B | `ex_auroc` (per-example peak, token-level sim) | 0.66 | 0.79 | 0.76 | 0.82 |
+| 4B | legacy protocol (AUROC) | 0.53 | 0.62 | n/a — pole ignored | 0.83 |
+| 4B | legacy protocol (balanced accuracy) | 0.51 | 0.51 | n/a | 0.89 |
+| 1.7B | `sim_corr` | 0.79 | 0.66 | 0.71 | 0.75 |
+| 1.7B | `token_auprc` | 0.76 | 0.76 | 0.82 | 0.83 |
+| 1.7B | legacy protocol (AUROC) | 0.63 | 0.71 | n/a | 1.01 |
 
-The legacy protocol barely penalizes **over-broad** labels (0.63), as Oikarinen et al. (2025) predict for
-recall/AUC-style metrics on top-heavy samples; correlation on a stratified set does (0.79).
-The paraphrase gap is ~0.75–0.9× the broad gap with the 1.7B simulator, i.e. fine distinctions are near the
-noise floor of a 1.7B simulator. _4B and augmented-set results pending._
+The legacy protocol is **at chance on over-broad labels** (0.53 with 4B): with top-20 positives and near-zero
+/ decoy negatives, "wine" and "food and drink" both detect the wine examples. Oikarinen et al. (2025) predict
+exactly this failure for recall/AUC-type metrics; correlation / AUPRC on a stratified set fix it. A better
+simulator sharpens the proposed protocol (token_auprc broad 0.76 → 0.89, wrong pole 0.82 → 0.92) and leaves the
+legacy one at chance: the bottleneck is the example selection. Paraphrases move the score ~0.6× as much as
+broadening does (4B), so the ranking is meaningful but not paraphrase-invariant; treat differences inside the
+bootstrap tie band (§10) as ties.
 
 ## 3. Budget, composition, reliability (from cached simulations)
 
