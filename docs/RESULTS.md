@@ -1,4 +1,4 @@
-# Results (draft, updated as runs finish)
+# Results (draft, 2026-12-17)
 
 Setup: 110 random Qwen3-8B MLP neurons from Neuronpedia (plus Neuronpedia's 10 sample neurons),
 277 explanations. Evidence = public neuron dashboards. Simulators: Qwen3-1.7B (bf16) and
