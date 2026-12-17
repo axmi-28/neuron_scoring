@@ -1,0 +1,82 @@
+# Literature: how neuron / feature explanations get scored
+
+Short, opinionated notes on what each line of work measures and what it implies for a cheap
+Neuronpedia scorer. Dates are as reported by the sources.
+
+## The families of scorers
+
+| Family | Question it answers | Cost per explanation | Main failure mode |
+|---|---|---|---|
+| **Simulation – correlation** (Bills et al. 2023, OpenAI) | Can an LLM predict per-token activations from the text of the explanation? Score = Pearson(sim, true). | 1 LLM call per example (or 1 for "all at once" with logprobs) | Dominated by sampling: top-only examples reward recall; top+random ("T&R") fails the too-generic test (Oikarinen et al.) |
+| **Simulation – causal / KL recovery** (Goodfire 2026, "Neurons as an Interpretable Basis"; ablation scoring in Bills et al.) | If we replace the neuron's activations with the simulated ones, how much of the zero-ablation KL damage is restored? | Simulation + 2 forward passes of the subject model per passage | Needs the subject model; ceiling depends on discretization (Goodfire report a 96% "perfect reader" ceiling for 10 levels) |
+| **Detection** (Paulo et al. 2024, EleutherAI/delphi) | Given a whole example, does the judge say the neuron fires anywhere? Score = balanced accuracy. | 1 call per batch of ~5 examples | Balanced accuracy / AUC fail the extra-labels test; result depends heavily on what the negatives are |
+| **Fuzzing** (Paulo et al. 2024) | Given the firing tokens highlighted, are they the ones the explanation names? | Same as detection | Rewards token-level precision only on the shown examples |
+| **Embedding** (Paulo et al. 2024) | Is the explanation embedding closer to activating than to non-activating texts? AUROC. | ~free (one embedding model) | Weak; measures topic similarity, not firing |
+| **Intervention / output-centric** (Paulo et al. 2024; Gur-Arieh et al. 2025) | If we steer the feature, does the generated text match the explanation (vs. steering random features)? | Several generations + judge | Needs subject model + steering strength calibration (they fix KL to 0.25/0.5) |
+| **Generated-input / contrastive** (Huang et al. 2023 "Rigorously assessing NL explanations of neurons"; Gur-Arieh input-based eval; FADE (Puri et al. 2025)) | Write new text that should / should not fire the neuron per the explanation, run the model, compare. | 1 generation call + 2k forward passes | Generator writes stereotyped text; measures sufficiency more than necessity |
+| **Judge rating** (Neuronpedia `jev_score`, `recall_alt`) | Does an LLM think the explanation fits the top examples? | 1 call | Not grounded in held-out data; favors fluent, broad explanations |
+
+## Key sources
+
+### Bills et al. 2023 – *Language models can explain neurons in language models* (OpenAI)
+- Explainer writes explanation from top examples; simulator predicts 0–10 per token; score = correlation of
+  simulated vs. true activations over top + random examples. "All at once" simulation reads the logprobs of
+  digit tokens at every position in one forward pass (cheap with a local model).
+- Also proposed ablation scoring (replace with simulated activations, measure output change) but used correlation
+  for scale. Code: `openai/automated-interpretability` (fork: `hijohnnylin/automated-interpretability`,
+  now `decoderesearch/automated-interpretability`).
+
+### Paulo et al. 2024 – *Automatically interpreting millions of features in LLMs* (EleutherAI, delphi)
+- Detection, fuzzing, embedding, surprisal and intervention scoring. Fast, cheap, scales to millions.
+- This is what Neuronpedia's `apps/autointerp` server wraps (`eleuther_fuzz`, `eleuther_recall`, `eleuther_embedding`).
+
+### Oikarinen, Yan, Weng 2025 – *Evaluating Neuron Explanations: A Unified Framework with Sanity Checks* (arXiv 2506.05774)
+- Unifies 18 metrics. Two sanity tests: **Missing Labels** (explanation too specific: randomly drop half the
+  positives) and **Extra Labels** (too generic: double the positives). A good metric must decrease in both.
+- **Pass both**: F1, IoU, Pearson correlation (over all data), cosine, AUPRC.
+- **Fail extra-labels** (i.e. reward over-broad explanations): Recall, *Balanced accuracy*, *AUC*,
+  Correlation with top-and-random sampling, Accuracy, Spearman.
+- Meta-eval (AUPRC at picking the correct explanation): Correlation 0.88, Cosine 0.87, AUPRC 0.84, F1 0.81,
+  Recall 0.67, Spearman 0.09.
+- → Directly relevant: Neuronpedia's detection/fuzz scores are balanced accuracy over 20 top examples + ≤5
+  zero examples + 2 fixed decoys, so they are in the "fails extra-labels" regime. Code: `Trustworthy-ML-Lab/Neuron_Eval`.
+
+### Gur-Arieh et al. 2025 – *Enhancing automated interpretability with output-centric feature descriptions* (ACL 2025)
+- Input-based eval: LLM writes k activating + k neutral texts from the description; faithful if mean max-activation
+  of activating > neutral.
+- Output-based eval: steer the feature and two random features at matched KL (0.25 / 0.5), generate, judge picks
+  which of 3 sets matches the description (chance 1/3).
+- MaxAct descriptions win input-side, VocabProj/TokenChange win output-side, ensembles best on both.
+  For Llama-3.1-8B MLP neurons: MaxAct 85.6 input / 36.9 output. Code: `yoavgur/Feature-Descriptions`.
+- → Neuronpedia already stores both kinds of labels (`aspect` = ACTIVATION vs STEERING) and must score them differently.
+
+### Goodfire 2026 – *Neurons as an Interpretable Basis* (Qwen3.6-35B-A3B)
+- **Unit = neuron pole**, positive and negative scored separately ("negative activations are as causally relevant").
+- Held-out passages from three bands: p99.9–99.99, p99.99+, top-1000. 58-token spans with the firing at token 45.
+- **Simulation**: a non-autoregressive decision model (Jev) gives a probability for each level 0–9 per token; a
+  per-neuron lookup table maps level → mean measured activation. Simulated values replace real ones on the span.
+- **Metric**: KL recovery = 1 − mean(KL(sim‖clean)) / mean(KL(zero‖clean)); ceiling (perfect 10-level reader) 96%.
+  Reported 73% of ceiling pooled (56% / 64% / 76% by band).
+- **Detection**: judge picks which of two snippets fires; distractor stays below the pole's own p90 on every token.
+  0.91 all distractors, 0.885 same-expert distractors, 0.946 random text.
+- Text alone explains only ~14% of variance in firing *size* (gate inputs 59%) → strength is hard to predict from text.
+- → The current best reference standard; expensive but the KL part is cheap once you can run the model.
+
+### Anthropic 2026 – *Returning to the neuron basis, part 2: applications*
+- Does not score explanations; uses Transluce descriptions + top-10 J-lens tokens as neuron labels, and evaluates
+  neurons as detectors (AxBench AUROC 0.903 with description-retrieved neurons) and steerers (Claude judge).
+- → An "explanation retrieval" use case: a label is good if searching labels finds the right neuron for a concept.
+  This suggests a retrieval/identification metric (pick the right neuron among distractors).
+
+### Choi et al. 2024 (Transluce) – *Scaling automatic neuron description*
+- Fine-tuned Llama-3.1-8B explainer + simulator; simulation scores comparable to frontier models at a fraction of
+  the cost. → Evidence that a small open-weights simulator is viable for Neuronpedia-scale scoring.
+
+### Also relevant
+- Huang et al. 2023, *Rigorously assessing natural language explanations of neurons*: precision/recall with
+  LLM-generated test inputs; finds explanations from Bills et al. have low precision.
+- Heap et al. 2025, *SAEs can interpret randomly initialized transformers*: autointerp scores barely distinguish
+  trained from random models → scores need controls / baselines.
+- FADE (Puri et al. 2025): clarity / responsiveness / purity / faithfulness; synthetic concept data.
+- DECODE (arXiv 2611.17856): different faithfulness metrics disagree on the same explanation; use metric ensembles.
+- AxBench (Wu et al. 2025): concept detection + steering benchmark.

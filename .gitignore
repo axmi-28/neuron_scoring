@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+data/cache/
+.claude/hive/
+.claude/remote-kernels/
+.claude/settings.local.json
+.env*
+*.log
+.DS_Store
