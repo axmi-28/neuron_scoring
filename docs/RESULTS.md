@@ -174,11 +174,15 @@ neuron, not from any label, so every label is scored on the same texts.
 | `exl_auprc` + augmented | 0.74 | 0.76 | 0.89 |
 | `exl_auroc` dashboard set | 0.71 | 0.74 | 0.87 |
 | `exl_auroc` + augmented | 0.76 | 0.74 | 0.84 |
+| token-level `sim_corr` dashboard set | 0.79 | 0.74 | 0.84 |
+| token-level `sim_corr` + augmented | **0.82** | **0.82** | **0.87** |
+| token-level `token_auprc` dashboard set | 0.89 | 0.76 | 0.92 |
+| token-level `token_auprc` + augmented | 0.89 | 0.74 | 0.92 |
 
-Mixed and within noise at n = 38 (±0.07): sibling-topic negatives help correlation-type scores penalize broad
-labels, AUPRC is unchanged. Cost: one generation + 16 subject forward passes per neuron-pole, once.
-Token-level with augmentation: see RESULTS_TABLES (`sanity_qwen3-4b-it_aug`) when it lands. Not recommended
-for the first version; revisit with a stronger generator.
+Small and within noise at n = 38 (±0.07), but consistent in direction for the correlation scores
+(`sim_corr` +0.03 / +0.08 / +0.03, `exl_corr` +0.08 on broader); AUPRC scores are unchanged. Cost: one
+generation + 16 subject forward passes per neuron-pole, done once and shared by all labels. Not needed for a
+first version; worth revisiting with a stronger generator.
 
 ## 8. Cross-neuron comparability: per-neuron null calibration
 
