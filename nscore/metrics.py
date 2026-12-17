@@ -1,0 +1,76 @@
+"""Metrics that turn simulated vs. true activations into scores.
+
+Chosen to pass Oikarinen et al.'s (2025) Missing/Extra-label sanity tests: Pearson correlation over a
+*stratified* sample (not top-only, not top+uniform-random), and AUPRC. Balanced accuracy is kept only
+to reproduce the legacy scorers.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+from sklearn.metrics import average_precision_score, roc_auc_score
+
+
+def pearson(x, y) -> float:
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    if len(x) < 3 or x.std() < 1e-9 or y.std() < 1e-9:
+        return 0.0
+    return float(np.corrcoef(x, y)[0, 1])
+
+
+def auprc(scores, labels) -> float:
+    labels = np.asarray(labels, bool)
+    if labels.all() or not labels.any():
+        return float("nan")
+    return float(average_precision_score(labels, scores))
+
+
+def auroc(scores, labels) -> float:
+    labels = np.asarray(labels, bool)
+    if labels.all() or not labels.any():
+        return float("nan")
+    return float(roc_auc_score(labels, scores))
+
+
+def balanced_accuracy(pred, truth) -> float:
+    pred, truth = np.asarray(pred, bool), np.asarray(truth, bool)
+    if truth.all() or not truth.any():
+        return 0.0
+    return 0.5 * (pred[truth].mean() + (~pred[~truth]).mean())
+
+
+def firing_threshold(true_by_example: list[np.ndarray], sources: list[str], frac: float = 0.3) -> float:
+    """A token 'fires' if it reaches `frac` of the median peak of the top examples."""
+    peaks = [a.max() for a, s in zip(true_by_example, sources) if s == "top" and len(a)]
+    if not peaks:
+        peaks = [max(a.max() for a in true_by_example if len(a))]
+    return frac * float(np.median(peaks))
+
+
+def sim_metrics(sim) -> dict:
+    """All metrics for one SimOutput (see scorers/simulation.py)."""
+    ev = np.concatenate(sim.expected)
+    tr = np.clip(np.concatenate(sim.true), 0, None)
+    thr = firing_threshold(sim.true, sim.sources)
+    ex_pred = np.array([e.max() for e in sim.expected])
+    ex_true = np.array([max(t.max(), 0) for t in sim.true])
+    is_top = np.array([s == "top" for s in sim.sources])
+    top_mask = np.concatenate([[s == "top"] * len(e) for s, e in zip(sim.sources, sim.expected)])
+    out = {
+        "sim_corr": pearson(ev, tr),  # token-level, stratified sample (the headline score)
+        "sim_corr_top": pearson(ev[top_mask], tr[top_mask]) if top_mask.any() else float("nan"),
+        "token_auprc": auprc(ev, tr >= thr),
+        "ex_corr": pearson(ex_pred, ex_true),
+        "ex_auprc": auprc(ex_pred, ex_true >= thr),
+        "ex_auroc": auroc(ex_pred, ex_true >= thr),
+        "top_vs_rest_auroc": auroc(ex_pred, is_top),
+        "mean_pred_top": float(ex_pred[is_top].mean()) if is_top.any() else float("nan"),
+        "mean_pred_rest": float(ex_pred[~is_top].mean()) if (~is_top).any() else float("nan"),
+        "threshold": thr,
+        "n_tokens": int(len(ev)),
+        "pos_rate": float((tr >= thr).mean()),
+        "digit_mass": sim.mass,
+        "prompt_tokens": sim.n_prompt_tokens,
+        "seconds": sim.seconds,
+    }
+    return out

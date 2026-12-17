@@ -131,7 +131,7 @@ def dashboard_examples(model: str, rec: dict, pole: str = "POSITIVE") -> dict[st
             acts=acts,
             source=source,
             max_act=max(acts) if acts else 0.0,
-            meta={"doc": e.get("doc"), "pos": e.get("pos"), "start": e.get("start"), "peak": e.get("pos", 0) - e.get("start", 0)},
+            meta={"ids": e["tokens"], "doc": e.get("doc"), "pos": e.get("pos"), "start": e.get("start"), "peak": e.get("pos", 0) - e.get("start", 0)},
         )
 
     out: dict[str, list[Example]] = {}

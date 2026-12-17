@@ -1,0 +1,24 @@
+diff --git a/apps/webapp/app/api/explanation/score/route.tsx b/apps/webapp/app/api/explanation/score/route.tsx
+index 1a8bc14..2d1d09c 100644
+--- a/apps/webapp/app/api/explanation/score/route.tsx
++++ b/apps/webapp/app/api/explanation/score/route.tsx
+@@ -215,7 +215,18 @@ export const POST = withAuthedUser(async (request: RequestAuthedUser) => {
+       layer: explanation.layer,
+       index: explanation.index,
+     });
+-    const isMin = explanation.typeName === EXPLANATIONTYPE_NP_MIN_ACT_LOGITS;
++    // Activation-based scorers test what makes the unit fire. A STEERING explanation describes what the
++    // model does when the unit is pushed, so these scorers would be grading it against the wrong evidence.
++    if (explanation.aspect === 'STEERING') {
++      return NextResponse.json(
++        { message: 'This explanation describes a steering effect; activation-based scorers do not apply to it.' },
++        { status: 400 },
++      );
++    }
++    // Score a NEGATIVE-pole explanation against the most negative activations, whatever its source.
++    // Before, only np_min-act-logits was flipped, so external negative-pole labels (neuron-lens, modelmapper)
++    // were graded against the positive top examples. BOTH stays on the positive side for now.
++    const isMin = explanation.typeName === EXPLANATIONTYPE_NP_MIN_ACT_LOGITS || explanation.pole === 'NEGATIVE';
+     const { activations, zeroActivations } = selectScoringActivations(
+       loaded.dashboard ? markNearZeroAsNonActivating(loaded.activations, loaded.dashboard) : loaded.activations,
+       isMin,
