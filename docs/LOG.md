@@ -19,3 +19,8 @@ Running log of the autonomous session (times MST).
 - **21:40** Subject model hook (`nscore/subject.py`, MLX 8-bit Qwen3-8B): reproduces dashboard activations
   (median window corr 0.975–1.000, peaks within ~10%). KL-recovery scorer written (`substitution.py`).
   Webapp patch for pole/aspect: `integration/webapp-pole-aspect.patch`.
+- **21:30** Matching (1.7B sim, 32/40 items): proposed sim_corr win 0.82 / token_auprc 0.83 vs legacy AUROC 0.78;
+  top-only correlation 0.67. logit_fit for STEERING labels: win 0.78 (4B judge, ~1 s/label).
+- **21:35** Machine was swapping (25 GB) with 4 MLX processes → capped Metal cache, moved to a sequential
+  queue (`scripts/queue.sh`). Contrastive scorer v2 (minimal pairs) after v1's 4B near-misses kept the concept.
+  INTEGRATION.md + reference FastAPI route (`integration/autointerp_route.py`), unit tests.

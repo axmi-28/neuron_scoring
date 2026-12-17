@@ -39,6 +39,18 @@ Write {k} NEAR-MISS snippets: similar in topic, genre, length and wording to the
 Answer with JSON only: {{"positive": ["...", ...], "near_miss": ["...", ...]}}"""
 
 
+GEN_USER_PAIRS = """A neuron in a language model is described as:
+"{explanation}"
+
+Write {k} pairs of short natural snippets (1-2 sentences, varied genres and contexts).
+In each pair:
+- "with": the described thing clearly occurs (so the neuron should fire).
+- "without": the SAME snippet rewritten so that NOTHING in it matches the description any more: replace every word or phrase that fits the description with something from a clearly different, unrelated domain, keeping the rest of the sentence the same.
+Double-check each "without" snippet: if any word in it still fits the description, change it.
+
+Answer with JSON only: {{"pairs": [{{"with": "...", "without": "..."}}, ...]}}"""
+
+
 def _parse(text: str) -> dict:
     m = re.search(r"\{.*\}", text, re.S)
     if not m:
@@ -52,11 +64,17 @@ def _parse(text: str) -> dict:
             d = json.loads(s)
         except json.JSONDecodeError:
             return {"positive": [], "near_miss": []}
+    if "pairs" in d:
+        pairs = [p for p in d["pairs"] if isinstance(p, dict) and p.get("with") and p.get("without")]
+        return {"positive": [str(p["with"]) for p in pairs], "near_miss": [str(p["without"]) for p in pairs]}
     return {"positive": [str(x) for x in d.get("positive", []) if str(x).strip()], "near_miss": [str(x) for x in d.get("near_miss", []) if str(x).strip()]}
 
 
-def generate_texts(explanation: str, gen_path: str, k: int = 8, seed: int = 0) -> dict:
-    out = llm.generate(gen_path, GEN_SYSTEM, GEN_USER.format(explanation=explanation.strip(), k=k), max_tokens=1600, temp=0.7, seed=seed)
+def generate_texts(explanation: str, gen_path: str, k: int = 8, seed: int = 0, mode: str = "pairs") -> dict:
+    """mode "pairs": minimal-pair rewrites (default; v1 near-misses from a 4B generator often kept the concept).
+    mode "sets": independent positive and near-miss sets (v1)."""
+    tmpl = GEN_USER_PAIRS if mode == "pairs" else GEN_USER
+    out = llm.generate(gen_path, GEN_SYSTEM, tmpl.format(explanation=explanation.strip(), k=k), max_tokens=1600, temp=0.7, seed=seed)
     return _parse(out)
 
 

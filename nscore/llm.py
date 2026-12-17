@@ -18,6 +18,12 @@ import numpy as np
 
 _MODELS: dict[str, tuple] = {}
 
+# Keep MLX's Metal buffer cache small: several scoring processes share a 24 GB laptop.
+try:
+    mx.set_cache_limit(512 * 1024**2)
+except AttributeError:  # older mlx
+    mx.metal.set_cache_limit(512 * 1024**2)
+
 
 def load(path: str):
     if path not in _MODELS:

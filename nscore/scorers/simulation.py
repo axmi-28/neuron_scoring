@@ -89,7 +89,25 @@ def simulate(
     before: int = 24,
     after: int = 8,
     fewshot: bool = True,
+    placeholder: str = "unknown",
 ) -> SimOutput:
+    """placeholder: what fills the answer of rows in the teacher-forced table.
+    "unknown" (Bills et al.), "zero" (every row says 0, the most common true answer), or "self" (two passes:
+    rows are filled with the rounded predictions of an "unknown" pass, then re-read)."""
+    if placeholder == "self":
+        first = simulate(explanation, examples, model_path, per_prompt, before, after, fewshot, "unknown")
+        fills = [np.clip(np.rint(e), 0, 9).astype(int) for e in first.expected]
+        out = _simulate(explanation, examples, model_path, per_prompt, before, after, fewshot, fills)
+        out.n_prompt_tokens += first.n_prompt_tokens
+        out.seconds += first.seconds
+        return out
+    if placeholder == "zero":
+        fills = [np.zeros(crop_bounds(ex, before, after)[1] - crop_bounds(ex, before, after)[0], int) for ex in examples]
+        return _simulate(explanation, examples, model_path, per_prompt, before, after, fewshot, fills)
+    return _simulate(explanation, examples, model_path, per_prompt, before, after, fewshot, None)
+
+
+def _simulate(explanation, examples, model_path, per_prompt, before, after, fewshot, fills) -> SimOutput:
     digit_ids = [llm.encode(model_path, d)[0] for d in DIGITS]
     user = INSTRUCTIONS.format(explanation=explanation.strip(), fewshot=FEWSHOT if fewshot else "")
     prefix = llm.chat_prefix_ids(model_path, SYSTEM, user)
@@ -110,10 +128,10 @@ def simulate(
         slots: list[tuple[int, int]] = []  # (example index, position)
         for j in range(c0, min(c0 + per_prompt, len(crops))):
             ids += enc(f"Text {j - c0 + 1}:\n")
-            for t in crops[j][0]:
+            for ti, t in enumerate(crops[j][0]):
                 ids += enc(show_token(t)) + tab
                 slots.append((j, len(ids) - 1))
-                ids += unknown_nl
+                ids += unknown_nl if fills is None else enc(f"{int(fills[j][ti])}\n")
             ids += enc("\n")
         res = llm.slot_distributions(model_path, ids, [p for _, p in slots], digit_ids)
         n_tok += res.n_tokens
