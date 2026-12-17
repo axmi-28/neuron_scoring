@@ -31,6 +31,7 @@ OPP = {"POSITIVE": "NEGATIVE", "NEGATIVE": "POSITIVE"}
 
 
 SET = "v1"
+PH = "unknown"
 
 
 def score(model_path, sim, fs, text, it, pole, legacy_type):
@@ -38,12 +39,13 @@ def score(model_path, sim, fs, text, it, pole, legacy_type):
         exs = scoring_set_aug("qwen3-8b", it["layer"], it["index"], pole)
     else:
         exs = scoring_set("qwen3-8b", it["layer"], it["index"], pole)
-    key = {"sim": sim, "fs": fs, "text": text, "n": [it["layer"], it["index"], pole], "set": SET}
-    m = sim_metrics(cached_sim(key, lambda: simulate(text, exs, model_path, fewshot=bool(fs))))
+    ph = {} if PH == "unknown" else {"ph": PH}
+    key = {"sim": sim, "fs": fs, "text": text, "n": [it["layer"], it["index"], pole], "set": SET, **ph}
+    m = sim_metrics(cached_sim(key, lambda: simulate(text, exs, model_path, fewshot=bool(fs), placeholder=PH)))
     if legacy_type is not None:
         lex = legacy_set("qwen3-8b", it["layer"], it["index"], legacy_type)
-        lkey = {"sim": sim, "fs": fs, "text": text, "n": [it["layer"], it["index"], legacy_type == "np_min-act-logits"], "set": "legacy"}
-        m.update(legacy_metrics(cached_sim(lkey, lambda: simulate(text, lex, model_path, fewshot=bool(fs)))))
+        lkey = {"sim": sim, "fs": fs, "text": text, "n": [it["layer"], it["index"], legacy_type == "np_min-act-logits"], "set": "legacy", **ph}
+        m.update(legacy_metrics(cached_sim(lkey, lambda: simulate(text, lex, model_path, fewshot=bool(fs), placeholder=PH))))
     return m
 
 
@@ -52,11 +54,12 @@ def run(args):
     rows = [json.loads(l) for l in open(ROOT / "data" / "neurons.jsonl")]
     by_id = {it["id"]: it for it in items_from(rows)}
     variants = [json.loads(l) for l in open(ROOT / "data" / "variants.jsonl")]
-    global SET
+    global SET, PH
     SET = args.set
+    PH = args.placeholder
 
 
-    out = ROOT / "results" / f"sanity_{args.sim}{'' if SET == 'v1' else '_' + SET}.jsonl"
+    out = ROOT / "results" / f"sanity_{args.sim}{'' if SET == 'v1' else '_' + SET}{'' if PH == 'unknown' else '_ph-' + PH}.jsonl"
     f = out.open("w")
     t0 = time.time()
     for n, v in enumerate(variants):
@@ -100,6 +103,7 @@ if __name__ == "__main__":
     ap.add_argument("--fewshot", type=int, default=1)
     ap.add_argument("--summarize", nargs="*")
     ap.add_argument("--set", default="v1", help="v1 (dashboard) or aug (dashboard + augmented)")
+    ap.add_argument("--placeholder", default="unknown")
     a = ap.parse_args()
     if a.summarize:
         for p in a.summarize:

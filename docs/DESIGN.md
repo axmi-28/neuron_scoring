@@ -97,3 +97,35 @@ failure modes, (c) agrees with the expensive reference, (d) is stable, and (e) i
 | **Cost** | Tokens processed / forward passes per explanation | Low. |
 
 Results go in `docs/RESULTS.md`.
+
+---
+
+## 4. What number should go up? (conceptual notes)
+
+A neuron explanation is a compressed *predictor*. The question is what it should predict, over which
+distribution, and with what loss. Choices we made, and why:
+
+1. **Predict the pole, not the neuron.** A SwiGLU neuron's two signs read different features and write
+   (roughly) opposite directions; on our 110 random Qwen3-8B neurons the negative tail is as large as the
+   positive one (median |min|/max = 0.96). A label that is right about one pole and silent about the other is
+   a good label for that pole. Scoring "the neuron" forces labels to cover both or be penalized at random.
+2. **Predict *where* it fires before *how much*.** Goodfire report that text features explain ~14% of the
+   variance in firing size (gate inputs 59%). Pearson correlation over all tokens mixes both; AUPRC on
+   "fires above 30% of a typical peak" isolates *where*. We report both; magnitude-free AUPRC is the more
+   honest target for a one-line label, correlation is the better target for a simulator-in-the-loop (KL).
+3. **The distribution is the whole game.** Top-only samples measure recall (does the label cover the
+   strongest firings?) and reward over-broad labels; uniform-random samples are ~all zeros for sparse poles
+   and measure nothing. Stratified samples over activation quantiles, plus label-independent hard negatives
+   (sibling topics that do not fire), are what make "too broad" and "too narrow" both cost points. The
+   held-out part matters too: an explainer that saw the top-12 should not be graded on them.
+4. **Input vs. output.** ACTIVATION labels predict the input→activation map; STEERING labels predict the
+   activation→behavior map. Neither score says anything about the other, so the UI should keep them apart.
+   KL recovery is the bridge: it asks whether the *input* description reproduces the neuron's *output*
+   effect, weighting tokens by how much they matter downstream (a description that gets the high-damage
+   firings right beats one that gets many harmless low firings right).
+5. **Always against a null.** Raw scores mean little across neurons (dense vs. sparse poles, easy vs. hard
+   to simulate). "Better than labels written for other neurons, on this neuron" is interpretable everywhere
+   and is what Model Mapper's exam and neuron-lens's blind catalog already do.
+6. **A cheap score is a proxy for an expensive one.** The right way to choose the cheap score is the one we
+   use here: pick the reference (KL recovery, contrastive generation), then pick the cheapest scorer whose
+   rankings agree with it, and report the agreement.

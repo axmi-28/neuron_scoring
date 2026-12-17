@@ -44,6 +44,7 @@ def main():
     ap.add_argument("--sim", default="qwen3-1.7b")
     ap.add_argument("--n-items", type=int, default=15)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--placeholder", default="unknown")
     args = ap.parse_args()
     sim_path = resolve(args.sim)
     subj = Subject(resolve("qwen3-8b-8bit"))
@@ -54,7 +55,7 @@ def main():
     rng = random.Random(args.seed)
     variants = [v for v in variants if by_id[v["id"]]["pole"] in ("POSITIVE", "NEGATIVE")]
     rng.shuffle(variants)
-    out = (ROOT / "results" / f"kl_{args.sim}.jsonl").open("w")
+    out = (ROOT / "results" / f"kl_{args.sim}{'' if args.placeholder == 'unknown' else '_ph-' + args.placeholder}.jsonl").open("w")
     t0 = time.time()
     for n, v in enumerate(variants[: args.n_items]):
         it = by_id[v["id"]]
@@ -64,9 +65,10 @@ def main():
         cands = [("own", v["text"]), ("paraphrase", v["paraphrase"]), ("broader", v["broader"]), ("narrower", v["narrower"]), ("other1", others[0]["text"]), ("other2", others[1]["text"])]
         exs = scoring_set("qwen3-8b", it["layer"], it["index"], it["pole"])
         for kind, text in cands:
-            key = {"sim": args.sim, "fs": 1, "text": text, "n": [it["layer"], it["index"], it["pole"]], "set": "v1"}
-            m = sim_metrics(cached_sim(key, lambda: simulate(text, exs, sim_path)))
-            r = kl_recovery(subj, it["layer"], it["index"], it["pole"], text, calib, passages, sim_path)
+            ph = {} if args.placeholder == "unknown" else {"ph": args.placeholder}
+            key = {"sim": args.sim, "fs": 1, "text": text, "n": [it["layer"], it["index"], it["pole"]], "set": "v1", **ph}
+            m = sim_metrics(cached_sim(key, lambda: simulate(text, exs, sim_path, placeholder=args.placeholder)))
+            r = kl_recovery(subj, it["layer"], it["index"], it["pole"], text, calib, passages, sim_path, {"placeholder": args.placeholder})
             out.write(json.dumps({"item": n, "kind": kind, "layer": it["layer"], "index": it["index"], "pole": it["pole"], "text": text, "kl_recovery": r.recovery, "kl_ceiling": r.ceiling, "kl_uninformed": r.uninformed, "kl_of_ceiling": r.recovery_of_ceiling, "kl_lift": r.lift, "damage_zero": r.damage_zero, "n_passages": r.n_passages, **m}) + "\n")
             out.flush()
         print(f"[{n + 1}] {time.time() - t0:.0f}s {v['text'][:60]}", file=sys.stderr)

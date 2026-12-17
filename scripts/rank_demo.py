@@ -35,8 +35,10 @@ def main():
     ap.add_argument("--judge", default="qwen3-4b-it")
     ap.add_argument("--null", type=int, default=8)
     ap.add_argument("--min-expl", type=int, default=4)
+    ap.add_argument("--placeholder", default="unknown")
     args = ap.parse_args()
     sim_path, judge_path = resolve(args.sim), resolve(args.judge)
+    PH = {} if args.placeholder == "unknown" else {"ph": args.placeholder}
     rows = [json.loads(l) for l in open(ROOT / "data" / "neurons.jsonl")]
     act_pool = items_from(rows)
     out_pool = [l for l in output_labels(rows) if l["aspect"] == "STEERING"]
@@ -60,15 +62,15 @@ def main():
 
                 def sc(text, pole):
                     exs = scoring_set("qwen3-8b", L, I, pole)
-                    key = {"sim": args.sim, "fs": 1, "text": text, "n": [L, I, pole], "set": "v1"}
-                    return sim_metrics(cached_sim(key, lambda: simulate(text, exs, sim_path)))["sim_corr"]
+                    key = {"sim": args.sim, "fs": 1, "text": text, "n": [L, I, pole], "set": "v1", **PH}
+                    return sim_metrics(cached_sim(key, lambda: simulate(text, exs, sim_path, placeholder=args.placeholder)))["sim_corr"]
 
                 best_pole = max(poles, key=lambda p: sc(it["text"], p))
                 s = sc(it["text"], best_pole)
                 null = np.array([sc(o["text"], best_pole) for o in nulls])
                 lex = legacy_set("qwen3-8b", L, I, it["type"])
-                lkey = {"sim": args.sim, "fs": 1, "text": it["text"], "n": [L, I, it["type"] == "np_min-act-logits"], "set": "legacy"}
-                leg = legacy_metrics(cached_sim(lkey, lambda: simulate(it["text"], lex, sim_path)))["legacy_auroc"]
+                lkey = {"sim": args.sim, "fs": 1, "text": it["text"], "n": [L, I, it["type"] == "np_min-act-logits"], "set": "legacy", **PH}
+                leg = legacy_metrics(cached_sim(lkey, lambda: simulate(it["text"], lex, sim_path, placeholder=args.placeholder)))["legacy_auroc"]
                 table.append(("ACTIVATION", best_pole, e["typeName"], e["description"], s, float((s > null).mean()), leg))
             elif e["aspect"] == "STEERING" and e["pole"] in ("POSITIVE", "NEGATIVE", "BOTH"):
                 poles = ["POSITIVE", "NEGATIVE"] if e["pole"] == "BOTH" else [e["pole"]]
