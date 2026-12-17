@@ -81,5 +81,31 @@ def main():
         print(f"[{n + 1}] {time.time() - t0:.0f}s " + " | ".join(f"{r['kind']}:{r['sim_corr']:.2f}/{r['c_f1']:.2f}" for r in res), file=sys.stderr)
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and not (len(sys.argv) > 2 and sys.argv[1] == "--summarize"):
     main()
+
+
+def summarize(path):
+    from scipy.stats import spearmanr
+
+    rows = [json.loads(l) for l in open(path)]
+    out = {"best_by_sim": [], "median_gen": [], "source": [], "rho": []}
+    for r in rows:
+        gens = [c for c in r["cands"] if c["kind"] != "source"]
+        src = [c for c in r["cands"] if c["kind"] == "source"][0]
+        best = max(gens, key=lambda c: c["sim_corr"])
+        for name, c in [("best_by_sim", best), ("source", src)]:
+            out[name].append((c["c_f1"], c["c_auroc"]))
+        out["median_gen"].append((float(np.nanmedian([c["c_f1"] for c in gens])), float(np.nanmedian([c["c_auroc"] for c in gens]))))
+        pts = [(c["sim_corr"], c["c_auroc"]) for c in r["cands"] if not np.isnan(c["c_auroc"])]
+        if len(pts) >= 3:
+            out["rho"].append(spearmanr(*zip(*pts)).statistic)
+    print(f"{len(rows)} neuron-poles; independent check = contrastive generation through Qwen3-8B")
+    for k in ["best_by_sim", "median_gen", "source"]:
+        v = np.array(out[k], dtype=float)
+        print(f"  {k:12s} contrastive F1 {np.nanmean(v[:, 0]):.3f}  AUROC {np.nanmean(v[:, 1]):.3f}")
+    print(f"  within-item Spearman(sim_corr, contrastive AUROC) = {np.nanmean(out['rho']):.3f} (n={len(out['rho'])})")
+
+
+if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[1] == "--summarize":
+    summarize(sys.argv[2])
