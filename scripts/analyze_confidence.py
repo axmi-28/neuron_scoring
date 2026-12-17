@@ -1,6 +1,6 @@
 """Are confident orderings right? For every (own, unrelated) pair in a matching run, paired bootstrap
 P(own > other) over examples; report coverage and accuracy of the orderings called at several confidence levels.
-usage: python scripts/analyze_confidence.py results/matching_X.jsonl <sim> [placeholder]"""
+usage: python scripts/analyze_confidence.py results/matching_X.jsonl <sim> [placeholder | exl]"""
 
 import json
 import sys
@@ -14,11 +14,13 @@ from nscore.metrics import paired_bootstrap  # noqa: E402
 from scripts.analyze_budget import load_sim  # noqa: E402
 
 path, sim = sys.argv[1], sys.argv[2]
-ph = {"ph": sys.argv[3]} if len(sys.argv) > 3 else {}
+extra = sys.argv[3] if len(sys.argv) > 3 else None
+ph = {"mode": "exl"} if extra == "exl" else ({"ph": extra} if extra else {})
 items = defaultdict(dict)
 for l in open(path):
     r = json.loads(l)
-    s = load_sim({"sim": sim, "fs": 1, "text": r["text"], "n": [r["layer"], r["index"], r["scored_pole"]], "set": "v1", **ph})
+    key = {"sim": sim, "text": r["text"], "n": [r["layer"], r["index"], r["scored_pole"]], "set": "v1", **ph} if extra == "exl" else {"sim": sim, "fs": 1, "text": r["text"], "n": [r["layer"], r["index"], r["scored_pole"]], "set": "v1", **ph}
+    s = load_sim(key)
     if s is not None:
         items[r["item"]].setdefault(r["kind"], []).append((r["scored_pole"], s))
 ps = []

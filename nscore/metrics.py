@@ -98,14 +98,25 @@ def sim_metrics(sim) -> dict:
 
 
 def paired_bootstrap(sim_a, sim_b, n_boot: int = 500, seed: int = 0) -> float:
-    """P(label A's sim_corr > label B's) under resampling of examples, for two labels simulated on the SAME
-    examples. No extra LLM calls. Use it to show near-ties as ties when sorting a neuron's labels."""
+    """P(label A's correlation > label B's) under resampling of examples, for two labels simulated on the SAME
+    examples. No extra LLM calls. Use it to show near-ties as ties when sorting a neuron's labels.
+    Works for token-level SimOutputs (Pearson over tokens) and example-level ones (expected[i] has length 1:
+    Pearson of the rating vs. the example's peak activation)."""
     rng = np.random.default_rng(seed)
     n = len(sim_a.true)
-    ea, eb, tr = sim_a.expected, sim_b.expected, [np.clip(t, 0, None) for t in sim_a.true]
+    example_level = len(sim_a.expected[0]) == 1 and len(sim_a.true[0]) > 1
+    if example_level:
+        ea = np.array([e[0] for e in sim_a.expected])
+        eb = np.array([e[0] for e in sim_b.expected])
+        pk = np.array([max(float(np.max(t)), 0.0) for t in sim_a.true])
+    else:
+        ea, eb, tr = sim_a.expected, sim_b.expected, [np.clip(t, 0, None) for t in sim_a.true]
     wins = 0
     for _ in range(n_boot):
         idx = rng.integers(0, n, n)
-        t = np.concatenate([tr[i] for i in idx])
-        wins += pearson(np.concatenate([ea[i] for i in idx]), t) > pearson(np.concatenate([eb[i] for i in idx]), t)
+        if example_level:
+            wins += pearson(ea[idx], pk[idx]) > pearson(eb[idx], pk[idx])
+        else:
+            t = np.concatenate([tr[i] for i in idx])
+            wins += pearson(np.concatenate([ea[i] for i in idx]), t) > pearson(np.concatenate([eb[i] for i in idx]), t)
     return wins / n_boot
