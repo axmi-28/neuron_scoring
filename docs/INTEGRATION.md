@@ -41,13 +41,34 @@ K other neurons' token lists. Personas-style labels (“Student”, from steerin
 lists worse; a steering judge (Gur-Arieh et al. 2025: steer at matched KL, judge picks the steered set
 among random-neuron sets) is the faithful version and can use the inference server's steering endpoint.
 
+## Step 1b — API-only variant `np_sim_exl` (if no self-hosted model)
+
+`integration/sim_exl_openai.ts` (Python reference `simulate_examples`): same examples, one request per
+example that generates a single digit with `top_logprobs: 20`; score = Pearson(E[rating], true peak) over
+the stratified held-out set. Works on OpenAI-compatible APIs that only return logprobs of generated tokens.
+~53 requests × (~300 cached + ~45 new tokens) per explanation. Accuracy vs. the token-level version: §1 of
+RESULTS (`exl`).
+
 ## Step 3 — calibration so scores are comparable across neurons and score types
 
-Raw `sim_corr` depends on the neuron (density, how predictable firing size is). Report a **null
-percentile**: the fraction of labels written for *other* neurons that score lower on this neuron-pole.
-Cheapest version: a per-(model, layer, pole) table of the null distribution, estimated once from random
-(label, neuron) pairs, so each new score costs nothing extra. This is the number to sort by when labels
-were scored by different score types.
+Raw `sim_corr` depends on the neuron (density, how predictable firing size is): with one global threshold,
+own-vs-unrelated separability is only 0.72 (4B). Score **3 fixed null labels per neuron-pole** (labels
+written for other neurons, chosen by a seeded RNG so they are stable and cacheable) with the same scorer and
+store `z = (raw − mean(null)) / std(null)`: separability rises to 0.87. The nulls are shared by every label of
+the neuron, so the overhead is 3 simulations per neuron-pole, not per label. Sort and badge by `z`.
+
+## Step 3b — ties and abstentions
+
+- **Ties**: labels of one neuron are simulated on the same examples, so a paired bootstrap over examples
+  (`paired_bootstrap`) gives P(A beats B) for free. Show adjacent labels with P < 0.9 as one tier: this
+  orders 76% of pairs with 97.5% accuracy (vs. 90% when ordering everything).
+- **Dead neurons**: `frac_gate_open == 0` and no top/bottom examples (4/110 random Qwen3-8B neurons; 2 still
+  have labels). Return "dead neuron" instead of a score (`neuron_status`).
+- **Not above chance**: report the permutation p (`permutation_p`, no extra LLM calls) and grey out labels
+  with p > 0.05; with the 4B simulator half of the own labels pass, vs. 18% of unrelated ones.
+
+`nscore/pipeline.py::rank_neuron` implements Steps 1–3b in one call (routing, pole choice, null z, tiers,
+dead flag); `scripts/demo_pipeline.py` shows the output on sample neurons.
 
 ## Step 4 — reference scorers (offline, to validate the cheap ones)
 
