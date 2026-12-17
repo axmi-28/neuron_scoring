@@ -101,3 +101,17 @@ Neuronpedia scorer. Dates are as reported by the sources.
   → These are STEERING labels; activation scorers do not apply.
 - Leads not yet read: Paulo & Belrose 2025 (arXiv 2507.08473, "list exam"), Shabalin & Piotrowski 2026
   (arXiv 2610.24521, transcoder features ≈ neurons), Lu et al. 2026 (arXiv 2601.10387, persona judge).
+
+## How our measurements line up with the literature
+
+- **Oikarinen et al. 2025 (Extra-label test)**: confirmed on real Neuronpedia labels. Recall-style protocols
+  (Neuronpedia's current top-20 + near-zero + decoys; a listwise LLM judge) rank an over-broad rewrite as high
+  as the label (0.53 and 0.68), while correlation / AUPRC on a stratified set penalize it (0.79–0.89).
+- **Bills et al. 2023 (token-list baselines are strong)**: confirmed: on held-out per-token prediction, a bare
+  list of the explainer examples' peak tokens scores as well as the source labels. Example-level scoring (closer
+  to Goodfire's / Jev's detection framing) separates them (own label wins 0.84).
+- **Goodfire 2026 (KL recovery)**: the measure ranks labels sensibly on average, but with a 4B reader it is
+  dominated by the reader and the neuron (own vs. unrelated per item: 60%). It is a frontier-reader reference.
+- **Model Mapper / neuron-lens (score against a control of other labels)**: the per-neuron null is what makes
+  token-level scores comparable across neurons (pooled separability 0.72 → 0.87); example-level ratings need it
+  less (0.91 raw).
