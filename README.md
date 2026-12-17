@@ -14,12 +14,16 @@ and the `/api/feature` endpoint) with small open-weights models on a laptop (MLX
    flips sign for `np_min-act-logits` and grades every label against the positive top activations. 55% of
    neurons have no "near-zero" examples, so detection negatives are just 5 fixed decoy texts.
    → `integration/webapp-pole-aspect.patch` (12 lines) fixes pole/aspect routing.
-2. **Proposed cheap scorer: pole-aware logprob simulation on stratified, held-out dashboard examples.**
-   One forward pass of a small open model per ~8 examples, no generation, no subject model. With a 4-bit
-   Qwen3-4B simulator it picks a neuron's own label over 4 labels of other neurons 92% of the time (top-1 0.85;
-   NEGATIVE-pole labels 0.97), vs. 81% (NEGATIVE 0.70) for Neuronpedia's current example selection with the
-   same simulator. Correlation / AUPRC on the stratified set penalize too-broad labels; balanced accuracy and
-   AUC on top-heavy samples don't.
+2. **Proposed cheap scorer: pole-aware simulation on stratified, held-out dashboard examples**, read from
+   logprobs (no generation, no subject model). With a 4-bit Qwen3-4B simulator:
+   - *example-level* (`exl_auprc`, one 0–9 rating per example, ~2 s per label, works on any chat API with
+     top-20 logprobs): picks a neuron's own label over 4 labels of other neurons 94% of the time, and its raw
+     score is comparable across neurons;
+   - *token-level* (`token_auprc`, needs prompt logprobs): best at penalizing over-broad labels (0.89);
+   - their z-mean: matching 0.96 (top-1 0.93), broader / narrower / wrong pole 0.84 / 0.82 / 0.97.
+   Neuronpedia's current example selection with the same simulator: matching 0.81, NEGATIVE-pole labels 0.70,
+   over-broad labels at chance (0.53). The two simulators have opposite biases (token-level can't beat a bare
+   token list; example-level is softer on keyword stuffing), hence the ensemble.
 3. **Make scores comparable and honest**: z-score against 3 labels of other neurons scored on the same neuron
    (pooled separability 0.72 → 0.87), show statistically tied labels as one tier (paired bootstrap: ordered
    pairs are 97.5% right), and flag dead neurons (3.6% of neurons; some carry labels anyway).
