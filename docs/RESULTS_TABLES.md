@@ -16,32 +16,109 @@
 | legacy_auroc | 0.775 | [0.68, 0.87] | 0.55 | 0.793 | 0.766 | 40 |
 
 
-## results/matching_qwen3-1.7b_ph-zero.jsonl  (3 items, K=4 distractor explanations each; top1 chance = 0.20)
+## results/matching_qwen3-1.7b_ph-self.jsonl  (40 items, K=4 distractor explanations each; top1 chance = 0.20)
 
 | metric | win rate (all) | 95% CI | top-1 | win (POSITIVE) | win (NEGATIVE) | n |
 |---|---|---|---|---|---|---|
-| sim_corr | 0.500 | [0.00, 1.00] | 0.33 | – | 0.500 | 3 |
-| sim_corr_top | 0.667 | [0.00, 1.00] | 0.67 | – | 0.667 | 3 |
-| token_auprc | 0.917 | [0.75, 1.00] | 0.67 | – | 0.917 | 3 |
-| ex_corr | 0.167 | [0.00, 0.25] | 0.00 | – | 0.167 | 3 |
-| ex_auprc | 0.750 | [0.50, 1.00] | 0.33 | – | 0.750 | 3 |
-| ex_auroc | 0.667 | [0.00, 1.00] | 0.67 | – | 0.667 | 3 |
-| top_vs_rest_auroc | 0.667 | [0.00, 1.00] | 0.67 | – | 0.667 | 3 |
+| sim_corr | 0.850 | [0.74, 0.94] | 0.78 | 0.793 | 0.922 | 40 |
+| sim_corr_top | 0.770 | [0.66, 0.87] | 0.61 | 0.679 | 0.875 | 38 |
+| token_auprc | 0.831 | [0.73, 0.91] | 0.68 | 0.761 | 0.922 | 40 |
+| ex_corr | 0.812 | [0.72, 0.89] | 0.57 | 0.783 | 0.891 | 40 |
+| ex_auprc | 0.794 | [0.69, 0.87] | 0.55 | 0.761 | 0.859 | 40 |
+| ex_auroc | 0.797 | [0.71, 0.87] | 0.50 | 0.761 | 0.883 | 40 |
+| top_vs_rest_auroc | 0.783 | [0.69, 0.87] | 0.53 | 0.774 | 0.828 | 38 |
 
 
-## results/sanity_qwen3-1.7b.jsonl (21 explanations)
+## results/matching_qwen3-1.7b_ph-zero.jsonl  (40 items, K=4 distractor explanations each; top1 chance = 0.20)
+
+| metric | win rate (all) | 95% CI | top-1 | win (POSITIVE) | win (NEGATIVE) | n |
+|---|---|---|---|---|---|---|
+| sim_corr | 0.719 | [0.59, 0.83] | 0.53 | 0.652 | 0.812 | 40 |
+| sim_corr_top | 0.822 | [0.72, 0.91] | 0.74 | 0.774 | 0.875 | 38 |
+| token_auprc | 0.850 | [0.76, 0.93] | 0.70 | 0.783 | 0.953 | 40 |
+| ex_corr | 0.738 | [0.62, 0.85] | 0.55 | 0.728 | 0.781 | 40 |
+| ex_auprc | 0.775 | [0.68, 0.86] | 0.57 | 0.739 | 0.844 | 40 |
+| ex_auroc | 0.731 | [0.62, 0.82] | 0.50 | 0.707 | 0.812 | 40 |
+| top_vs_rest_auroc | 0.691 | [0.58, 0.80] | 0.47 | 0.738 | 0.672 | 38 |
+
+
+## results/matching_qwen3-4b-it.jsonl  (40 items, K=4 distractor explanations each; top1 chance = 0.20)
+
+| metric | win rate (all) | 95% CI | top-1 | win (POSITIVE) | win (NEGATIVE) | n |
+|---|---|---|---|---|---|---|
+| sim_corr | 0.919 | [0.84, 0.98] | 0.85 | 0.880 | 0.969 | 40 |
+| sim_corr_top | 0.888 | [0.80, 0.95] | 0.76 | 0.833 | 0.953 | 38 |
+| token_auprc | 0.887 | [0.81, 0.96] | 0.78 | 0.848 | 0.938 | 40 |
+| ex_corr | 0.856 | [0.78, 0.93] | 0.68 | 0.826 | 0.906 | 40 |
+| ex_auprc | 0.850 | [0.77, 0.92] | 0.68 | 0.815 | 0.891 | 40 |
+| ex_auroc | 0.825 | [0.73, 0.91] | 0.62 | 0.783 | 0.891 | 40 |
+| top_vs_rest_auroc | 0.750 | [0.63, 0.86] | 0.55 | 0.643 | 0.922 | 38 |
+| legacy_bacc | 0.572 | [0.47, 0.66] | 0.15 | 0.565 | 0.594 | 40 |
+| legacy_auroc | 0.809 | [0.72, 0.89] | 0.57 | 0.875 | 0.703 | 40 |
+
+
+## results/matching_qwen3-4b-it_exl.jsonl  (40 items, K=4 distractor explanations each; top1 chance = 0.20)
+
+| metric | win rate (all) | 95% CI | top-1 | win (POSITIVE) | win (NEGATIVE) | n |
+|---|---|---|---|---|---|---|
+| sim_corr | 0.931 | [0.87, 0.98] | 0.85 | 0.880 | 1.000 | 40 |
+| exl_corr | 0.931 | [0.86, 0.98] | 0.85 | 0.880 | 1.000 | 40 |
+| exl_auprc | 0.944 | [0.87, 0.99] | 0.88 | 0.902 | 1.000 | 40 |
+| exl_auroc | 0.963 | [0.91, 1.00] | 0.93 | 0.935 | 1.000 | 40 |
+
+
+## results/matching_qwen3-4b-it_ph-zero.jsonl  (40 items, K=4 distractor explanations each; top1 chance = 0.20)
+
+| metric | win rate (all) | 95% CI | top-1 | win (POSITIVE) | win (NEGATIVE) | n |
+|---|---|---|---|---|---|---|
+| sim_corr | 0.856 | [0.76, 0.94] | 0.78 | 0.783 | 0.953 | 40 |
+| sim_corr_top | 0.789 | [0.68, 0.89] | 0.63 | 0.726 | 0.859 | 38 |
+| token_auprc | 0.881 | [0.79, 0.96] | 0.82 | 0.793 | 1.000 | 40 |
+| ex_corr | 0.900 | [0.84, 0.95] | 0.75 | 0.859 | 0.953 | 40 |
+| ex_auprc | 0.881 | [0.79, 0.94] | 0.72 | 0.848 | 0.922 | 40 |
+| ex_auroc | 0.869 | [0.79, 0.93] | 0.65 | 0.815 | 0.938 | 40 |
+| top_vs_rest_auroc | 0.757 | [0.65, 0.86] | 0.53 | 0.673 | 0.852 | 38 |
+
+
+## results/sanity_qwen3-1.7b.jsonl (38 explanations)
 
 Fraction of explanations where own label scores strictly higher than the variant (ties = 1/2). Paraphrase: mean |own − paraphrase| relative to |own − broader|.
 
 | metric | > broader | > narrower | > wrong pole | paraphrase gap / broad gap |
 |---|---|---|---|---|
-| sim_corr | 0.76 | 0.62 | 0.67 | 1.20 |
-| token_auprc | 0.71 | 0.71 | 0.90 | 1.18 |
-| ex_corr | 0.71 | 0.67 | 0.86 | 1.09 |
-| ex_auprc | 0.81 | 0.67 | 0.90 | 1.12 |
-| ex_auroc | 0.67 | 0.57 | 0.67 | 1.03 |
-| legacy_bacc | 0.50 | 0.48 | n/a (pole ignored) | 0.67 |
-| legacy_auroc | 0.52 | 0.81 | n/a (pole ignored) | 0.71 |
+| sim_corr | 0.79 | 0.66 | 0.71 | 0.75 |
+| token_auprc | 0.76 | 0.76 | 0.82 | 0.83 |
+| ex_corr | 0.76 | 0.68 | 0.82 | 0.92 |
+| ex_auprc | 0.79 | 0.61 | 0.82 | 1.01 |
+| ex_auroc | 0.72 | 0.58 | 0.71 | 0.95 |
+| legacy_bacc | 0.49 | 0.47 | n/a (pole ignored) | 0.57 |
+| legacy_auroc | 0.63 | 0.71 | n/a (pole ignored) | 1.01 |
+
+
+## results/sanity_qwen3-4b-it.jsonl (38 explanations)
+
+Fraction of explanations where own label scores strictly higher than the variant (ties = 1/2). Paraphrase: mean |own − paraphrase| relative to |own − broader|.
+
+| metric | > broader | > narrower | > wrong pole | paraphrase gap / broad gap |
+|---|---|---|---|---|
+| sim_corr | 0.79 | 0.74 | 0.84 | 0.59 |
+| token_auprc | 0.89 | 0.76 | 0.92 | 0.59 |
+| ex_corr | 0.66 | 0.66 | 0.66 | 0.73 |
+| ex_auprc | 0.76 | 0.66 | 0.84 | 0.95 |
+| ex_auroc | 0.66 | 0.79 | 0.76 | 0.82 |
+| legacy_bacc | 0.51 | 0.51 | n/a (pole ignored) | 0.89 |
+| legacy_auroc | 0.53 | 0.62 | n/a (pole ignored) | 0.83 |
+
+
+## results/sanity_qwen3-4b-it_exl.jsonl (38 explanations)
+
+Fraction of explanations where own label scores strictly higher than the variant (ties = 1/2). Paraphrase: mean |own − paraphrase| relative to |own − broader|.
+
+| metric | > broader | > narrower | > wrong pole | paraphrase gap / broad gap |
+|---|---|---|---|---|
+| exl_corr | 0.71 | 0.66 | 0.89 | 0.81 |
+| exl_auprc | 0.79 | 0.74 | 0.89 | 0.68 |
+| exl_auroc | 0.71 | 0.74 | 0.87 | 0.81 |
 
 
 ## logit_fit matching (output_qwen3-4b-it.jsonl)
@@ -50,6 +127,112 @@ Fraction of explanations where own label scores strictly higher than the variant
 |---|---|---|---|---|---|
 | STEERING | 51 | 0.799 | 0.63 | 0.83 | neuron-lens 0.81 (29), neuron-personas 0.71 (15), modelmapper 0.90 (5), persona-neurons 1.00 (2) |
 | ACTIVATION | 29 | 0.810 | 0.72 | 0.84 | neuron-lens 0.75 (22), modelmapper 1.00 (7) |
+## results/kl_qwen3-1.7b_unknown_partial.jsonl: 4 items, 23 labels
+
+Within-item Spearman with kl_lift (mean over items; n = items with >= 4 labels scored):
+
+| metric | mean ρ | n |
+|---|---|---|
+
+Within-item Spearman with kl_recovery (mean over items; n = items with >= 4 labels scored):
+
+| metric | mean ρ | n |
+|---|---|---|
+
+Pairwise agreement: fraction of label pairs (within item, |Δ KL lift| > 0.05) ordered the same way as KL lift:
+
+| metric | agreement | pairs |
+|---|---|---|
+
+| kind | KL lift | KL recovery | sim_corr | exl_auroc |
+|---|---|---|---|---|
+| own | nan | 0.301 | 0.089 | nan |
+| paraphrase | nan | 0.314 | 0.081 | nan |
+| broader | nan | 0.301 | 0.079 | nan |
+| narrower | nan | 0.336 | 0.076 | nan |
+| other1 | nan | 0.329 | 0.052 | nan |
+| other2 | nan | 0.306 | 0.075 | nan |
+
+## results/kl_qwen3-4b-it.jsonl: 15 items, 90 labels
+
+Within-item Spearman with kl_lift (mean over items; n = items with >= 4 labels scored):
+
+| metric | mean ρ | n |
+|---|---|---|
+| sim_corr | 0.187 | 15 |
+| token_auprc | 0.200 | 15 |
+| ex_corr | -0.020 | 15 |
+| ex_auprc | 0.140 | 15 |
+| ex_auroc | -0.018 | 15 |
+| exl_corr | 0.227 | 15 |
+| exl_auprc | 0.187 | 15 |
+| exl_auroc | 0.113 | 15 |
+
+Within-item Spearman with kl_recovery (mean over items; n = items with >= 4 labels scored):
+
+| metric | mean ρ | n |
+|---|---|---|
+| sim_corr | 0.187 | 15 |
+| token_auprc | 0.200 | 15 |
+| ex_corr | -0.020 | 15 |
+| ex_auprc | 0.140 | 15 |
+| ex_auroc | -0.018 | 15 |
+| exl_corr | 0.227 | 15 |
+| exl_auprc | 0.187 | 15 |
+| exl_auroc | 0.113 | 15 |
+
+Pairwise agreement: fraction of label pairs (within item, |Δ KL lift| > 0.05) ordered the same way as KL lift:
+
+| metric | agreement | pairs |
+|---|---|---|
+| sim_corr | 0.585 | 65 |
+| token_auprc | 0.662 | 65 |
+| ex_corr | 0.523 | 65 |
+| ex_auprc | 0.615 | 65 |
+| ex_auroc | 0.547 | 64 |
+| exl_corr | 0.708 | 65 |
+| exl_auprc | 0.646 | 65 |
+| exl_auroc | 0.600 | 65 |
+
+| kind | KL lift | KL recovery | sim_corr | exl_auroc |
+|---|---|---|---|---|
+| own | 0.127 | 0.350 | 0.146 | 0.837 |
+| paraphrase | 0.128 | 0.346 | 0.133 | 0.791 |
+| broader | 0.037 | 0.309 | 0.121 | 0.764 |
+| narrower | 0.078 | 0.321 | 0.121 | 0.781 |
+| other1 | 0.040 | 0.307 | 0.074 | 0.357 |
+| other2 | 0.032 | 0.302 | 0.071 | nan |
+
+
+## results/listwise_qwen3-4b-it.jsonl
+
+```
+matching n=38 win=0.928 top1=0.842 NEG win=1.000 (n=16)
+sanity n=38 own>broader=0.684 own>narrower=0.974 own best=0.658
+```
+
+
+## results/baselines_qwen3-4b-it.jsonl
+
+```
+(for *_exl files: sim_corr = exl_corr, token_auprc = exl_auprc)
+sim_corr     own > token_list  : 0.474  (mean own 0.135 vs 0.140, n=38)
+sim_corr     own > kitchen_sink: 0.737  (mean own 0.135 vs 0.126, n=38)
+token_auprc  own > token_list  : 0.500  (mean own 0.148 vs 0.144, n=38)
+token_auprc  own > kitchen_sink: 0.684  (mean own 0.148 vs 0.146, n=38)
+```
+
+
+## results/baselines_qwen3-4b-it_exl.jsonl
+
+```
+(for *_exl files: sim_corr = exl_corr, token_auprc = exl_auprc)
+sim_corr     own > token_list  : 0.816  (mean own 0.492 vs 0.247, n=38)
+sim_corr     own > kitchen_sink: 0.605  (mean own 0.492 vs 0.466, n=38)
+token_auprc  own > token_list  : 0.842  (mean own 0.698 vs 0.530, n=38)
+token_auprc  own > kitchen_sink: 0.711  (mean own 0.698 vs 0.670, n=38)
+```
+
 
 ## Budget / composition (results/matching_qwen3-1.7b.jsonl, 40 items)
 
@@ -66,3 +249,20 @@ Fraction of explanations where own label scores strictly higher than the variant
 | full (top + bands + anti) | – | – | 0.825 | 0.821 |
 
 Split-half reliability of sim_corr (Pearson across 200 label-neuron pairs): 0.479; Spearman-Brown full-length: 0.648
+
+
+## Budget / composition (results/matching_qwen3-4b-it.jsonl, 40 items)
+
+| scoring set | examples | ~prompt tokens | win (sim_corr) | win (token_auprc) |
+|---|---|---|---|---|
+| stratified | 8 | 1338 | 0.810 | 0.737 |
+| stratified | 16 | 2677 | 0.828 | 0.827 |
+| stratified | 24 | 4015 | 0.863 | 0.826 |
+| stratified | 36 | 6023 | 0.900 | 0.864 |
+| stratified | 53 | 8868 | 0.919 | 0.885 |
+| top only (ranks 13-24) | – | – | 0.888 | 0.892 |
+| bands only | – | – | 0.875 | 0.803 |
+| top + bands (no anti) | – | – | 0.912 | 0.885 |
+| full (top + bands + anti) | – | – | 0.919 | 0.885 |
+
+Split-half reliability of sim_corr (Pearson across 200 label-neuron pairs): 0.582; Spearman-Brown full-length: 0.736
