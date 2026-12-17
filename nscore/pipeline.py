@@ -23,7 +23,7 @@ from nscore.data import fetch_dashboard, neuron_status
 from nscore.examples import scoring_set
 from nscore.metrics import paired_bootstrap, sim_metrics
 from nscore.scorers.output import p_yes
-from nscore.scorers.simulation import simulate
+from nscore.scorers.simulation import example_metrics, simulate, simulate_examples
 
 
 @dataclass
@@ -51,8 +51,10 @@ def _route(e: dict) -> tuple[str, list[str]]:
     return aspect, poles
 
 
-def rank_neuron(model: str, layer: int, index: int, explanations: list[dict], sim_path: str, judge_path: str, null_texts: list[str], tie_conf: float = 0.9, cache=None) -> list[Ranked]:
-    """`cache(key: dict, fn)` memoizes simulations (e.g. scripts.run_matching.cached_sim); default none."""
+def rank_neuron(model: str, layer: int, index: int, explanations: list[dict], sim_path: str, judge_path: str, null_texts: list[str], tie_conf: float = 0.9, cache=None, mode: str = "token") -> list[Ranked]:
+    """`cache(key: dict, fn)` memoizes simulations (e.g. scripts.run_matching.cached_sim); default none.
+    mode: "token" (token-level simulation, score = sim_corr) or "exl" (one rating per example, score = exl_corr;
+    ~4x cheaper and API-friendly)."""
     cache = cache or (lambda key, fn: fn())
     rec = fetch_dashboard(model, layer, index)
     dead = neuron_status(rec) == "dead"
@@ -65,12 +67,17 @@ def rank_neuron(model: str, layer: int, index: int, explanations: list[dict], si
         k = (text, pole)
         if k not in sims:
             exs = scoring_set(model, layer, index, pole)
-            sims[k] = cache({"sim": sim_path, "fs": 1, "text": text, "n": [layer, index, pole], "set": "v1"}, lambda: simulate(text, exs, sim_path))
+            if mode == "exl":
+                sims[k] = cache({"sim": sim_path, "text": text, "n": [layer, index, pole], "set": "v1", "mode": "exl"}, lambda: simulate_examples(text, exs, sim_path))
+            else:
+                sims[k] = cache({"sim": sim_path, "fs": 1, "text": text, "n": [layer, index, pole], "set": "v1"}, lambda: simulate(text, exs, sim_path))
         return sims[k]
 
     def score(aspect: str, text: str, pole: str) -> float:
         if aspect == "STEERING":
             return p_yes(judge_path, text, toks[pole]) if toks[pole] else float("nan")
+        if mode == "exl":
+            return example_metrics(sim(text, pole))["exl_corr"]
         return sim_metrics(sim(text, pole))["sim_corr"]
 
     null_cache: dict[tuple[str, str], np.ndarray] = {}
