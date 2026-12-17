@@ -299,6 +299,17 @@ token_auprc  own > kitchen_sink: 0.711  (mean own 0.698 vs 0.670, n=38)
 ```
 
 
+## results/baselines_qwen3-8b-8bit_exl.jsonl
+
+```
+(for *_exl files: sim_corr = exl_corr, token_auprc = exl_auprc)
+sim_corr     own > token_list  : 0.763  (mean own 0.481 vs 0.269, n=38)
+sim_corr     own > kitchen_sink: 0.684  (mean own 0.481 vs 0.435, n=38)
+token_auprc  own > token_list  : 0.789  (mean own 0.704 vs 0.569, n=38)
+token_auprc  own > kitchen_sink: 0.789  (mean own 0.704 vs 0.660, n=38)
+```
+
+
 ## results/contrastive_qwen3-4b-it_pairs.jsonl (12 labels)
 
 | metric | mean own | own > broader | own > narrower | own > other | |own − paraphrase| |

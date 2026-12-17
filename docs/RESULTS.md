@@ -332,6 +332,7 @@ Two synthetic labels per neuron-pole (`scripts/run_baselines.py`, 38 labels, 4B 
 | token-level `token_auprc` | 0.50 | 0.68 |
 | example-level `exl_corr` | **0.82** | 0.61 |
 | example-level `exl_auprc` | **0.84** | 0.71 |
+| example-level, **8B** simulator: `exl_corr` / `exl_auprc` | 0.76 / 0.79 | 0.68 / **0.79** |
 
 - **Token-level simulation is a lexical-precision test**: a bare list of the right tokens predicts held-out
   per-token activations as well as Neuronpedia's (mostly neuron-lens) labels do. It does penalize stuffing.
