@@ -399,3 +399,19 @@ Excerpt, Qwen3-8B layer 9 neuron 10358:
 The two poles are different features (flavor notes vs. wine vocabulary) and each gets its own ranked list; the
 current UI shows all of these as one list scored against the positive pole. Layer 2 neuron 7503 comes back as
 `dead` instead of a ranking.
+
+## 16. Replication on a second sample
+
+`run_matching.py --mode exl --seed 1`: a different draw of 40 labels (28 not in the first sample) and different
+distractors, same 4B simulator:
+
+| | sample 1 (seed 0) | sample 2 (seed 1) |
+|---|---|---|
+| `exl_corr` win (top-1) | 0.931 (0.85) | 0.850 (0.72) |
+| `exl_auprc` win (top-1) | 0.944 (0.88) | 0.875 (0.75) |
+| `exl_auroc` win (top-1) | 0.963 (0.93) | 0.922 (0.82) |
+| raw pooled separability (`exl_auprc`) | 0.91 | 0.87 |
+
+The ordering of metrics replicates (`exl_auroc` > `exl_auprc` > `exl_corr`; NEGATIVE-pole labels ≥ 0.92), but
+absolute numbers move by up to 0.08 between samples of 40: read every number in this document as ±0.07, and
+compare protocols only on the same sample (as all tables above do).

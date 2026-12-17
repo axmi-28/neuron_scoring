@@ -86,3 +86,5 @@ Running log of the autonomous session (times MST).
   the exl broadness weakness is structural, not simulator size. Keeps token-level in the recommended combination.
 - **02:17** 8B example-level floors: own > token list 0.76–0.79, > kitchen sink 0.68–0.79 (stuffing penalized more
   than at 4B). End of the run; all results committed.
+- **02:37** Replication (seed 1, 28/40 new labels): exl_auprc matching 0.875 (vs 0.944), exl_auroc 0.922 (vs 0.963).
+  Ordering replicates; absolute numbers ±0.07–0.08. Added RESULTS §16 and caveat in README.

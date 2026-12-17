@@ -17,7 +17,8 @@ and the `/api/feature` endpoint) with small open-weights models on a laptop (MLX
 2. **Proposed cheap scorer: pole-aware simulation on stratified, held-out dashboard examples**, read from
    logprobs (no generation, no subject model). With a 4-bit Qwen3-4B simulator:
    - *example-level* (`exl_auprc`, one 0–9 rating per example, ~2 s per label, works on any chat API with
-     top-20 logprobs): picks a neuron's own label over 4 labels of other neurons 94% of the time, and its raw
+     top-20 logprobs): picks a neuron's own label over 4 labels of other neurons 88–94% of the time (two
+     samples of 40 labels; numbers here are ±0.07), and its raw
      score is comparable across neurons;
    - *token-level* (`token_auprc`, needs prompt logprobs): best at penalizing over-broad labels (0.89);
    - their z-mean: matching 0.96 (top-1 0.93), broader / narrower / wrong pole 0.84 / 0.82 / 0.97;
