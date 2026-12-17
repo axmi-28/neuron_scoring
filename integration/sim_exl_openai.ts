@@ -34,6 +34,8 @@ async function expectedLevel(
     messages: [
       { role: 'system', content: SYSTEM },
       // Keep the explanation-dependent part first and identical across examples so prefix caching applies.
+      // (The MLX reference puts "Text: ...\nRating (0-9): " at the start of the assistant turn instead, so the
+      // instruction prefix is cached once; with a chat API the text must go in the user turn.)
       { role: 'user', content: `${instructions(explanation)}\n\nText: ${text.replace(/\n/g, ' ')}\nRating (0-9):` },
     ],
     max_tokens: 1,
