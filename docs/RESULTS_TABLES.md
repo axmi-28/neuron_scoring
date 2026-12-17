@@ -16,6 +16,16 @@
 | legacy_auroc | 0.775 | [0.68, 0.87] | 0.55 | 0.793 | 0.766 | 40 |
 
 
+## results/matching_qwen3-1.7b_exl.jsonl  (40 items, K=4 distractor explanations each; top1 chance = 0.20)
+
+| metric | win rate (all) | 95% CI | top-1 | win (POSITIVE) | win (NEGATIVE) | n |
+|---|---|---|---|---|---|---|
+| sim_corr | 0.925 | [0.86, 0.97] | 0.82 | 0.902 | 0.953 | 40 |
+| exl_corr | 0.925 | [0.86, 0.97] | 0.82 | 0.902 | 0.953 | 40 |
+| exl_auprc | 0.894 | [0.81, 0.96] | 0.78 | 0.848 | 0.953 | 40 |
+| exl_auroc | 0.894 | [0.81, 0.96] | 0.80 | 0.848 | 0.953 | 40 |
+
+
 ## results/matching_qwen3-1.7b_ph-self.jsonl  (40 items, K=4 distractor explanations each; top1 chance = 0.20)
 
 | metric | win rate (all) | 95% CI | top-1 | win (POSITIVE) | win (NEGATIVE) | n |
@@ -95,6 +105,17 @@ Fraction of explanations where own label scores strictly higher than the variant
 | legacy_auroc | 0.63 | 0.71 | n/a (pole ignored) | 1.01 |
 
 
+## results/sanity_qwen3-1.7b_exl.jsonl (38 explanations)
+
+Fraction of explanations where own label scores strictly higher than the variant (ties = 1/2). Paraphrase: mean |own − paraphrase| relative to |own − broader|.
+
+| metric | > broader | > narrower | > wrong pole | paraphrase gap / broad gap |
+|---|---|---|---|---|
+| exl_corr | 0.82 | 0.61 | 0.89 | 0.63 |
+| exl_auprc | 0.76 | 0.61 | 0.89 | 0.70 |
+| exl_auroc | 0.72 | 0.70 | 0.89 | 0.70 |
+
+
 ## results/sanity_qwen3-4b-it.jsonl (38 explanations)
 
 Fraction of explanations where own label scores strictly higher than the variant (ties = 1/2). Paraphrase: mean |own − paraphrase| relative to |own − broader|.
@@ -108,6 +129,30 @@ Fraction of explanations where own label scores strictly higher than the variant
 | ex_auroc | 0.66 | 0.79 | 0.76 | 0.82 |
 | legacy_bacc | 0.51 | 0.51 | n/a (pole ignored) | 0.89 |
 | legacy_auroc | 0.53 | 0.62 | n/a (pole ignored) | 0.83 |
+
+
+## results/sanity_qwen3-4b-it_aug.jsonl (38 explanations)
+
+Fraction of explanations where own label scores strictly higher than the variant (ties = 1/2). Paraphrase: mean |own − paraphrase| relative to |own − broader|.
+
+| metric | > broader | > narrower | > wrong pole | paraphrase gap / broad gap |
+|---|---|---|---|---|
+| sim_corr | 0.82 | 0.82 | 0.87 | 0.57 |
+| token_auprc | 0.89 | 0.74 | 0.92 | 0.46 |
+| ex_corr | 0.74 | 0.74 | 0.74 | 0.74 |
+| ex_auprc | 0.76 | 0.71 | 0.87 | 0.81 |
+| ex_auroc | 0.79 | 0.79 | 0.68 | 0.80 |
+
+
+## results/sanity_qwen3-4b-it_aug_exl.jsonl (38 explanations)
+
+Fraction of explanations where own label scores strictly higher than the variant (ties = 1/2). Paraphrase: mean |own − paraphrase| relative to |own − broader|.
+
+| metric | > broader | > narrower | > wrong pole | paraphrase gap / broad gap |
+|---|---|---|---|---|
+| exl_corr | 0.79 | 0.68 | 0.87 | 0.70 |
+| exl_auprc | 0.74 | 0.76 | 0.89 | 0.55 |
+| exl_auroc | 0.76 | 0.74 | 0.84 | 0.68 |
 
 
 ## results/sanity_qwen3-4b-it_exl.jsonl (38 explanations)
@@ -138,20 +183,19 @@ Within-item Spearman with kl_recovery (mean over items; n = items with >= 4 labe
 
 | metric | mean ρ | n |
 |---|---|---|
+| sim_corr | -0.050 | 4 |
+| token_auprc | 0.075 | 4 |
+| ex_corr | -0.325 | 4 |
+| ex_auprc | -0.225 | 4 |
+| ex_auroc | -0.275 | 4 |
+| exl_corr | 0.200 | 4 |
+| exl_auprc | 0.325 | 4 |
+| exl_auroc | -0.125 | 4 |
 
 Pairwise agreement: fraction of label pairs (within item, |Δ KL lift| > 0.05) ordered the same way as KL lift:
 
 | metric | agreement | pairs |
 |---|---|---|
-
-| kind | KL lift | KL recovery | sim_corr | exl_auroc |
-|---|---|---|---|---|
-| own | nan | 0.301 | 0.089 | nan |
-| paraphrase | nan | 0.314 | 0.081 | nan |
-| broader | nan | 0.301 | 0.079 | nan |
-| narrower | nan | 0.336 | 0.076 | nan |
-| other1 | nan | 0.329 | 0.052 | nan |
-| other2 | nan | 0.306 | 0.075 | nan |
 
 ## results/kl_qwen3-4b-it.jsonl: 15 items, 90 labels
 
@@ -232,6 +276,17 @@ sim_corr     own > kitchen_sink: 0.605  (mean own 0.492 vs 0.466, n=38)
 token_auprc  own > token_list  : 0.842  (mean own 0.698 vs 0.530, n=38)
 token_auprc  own > kitchen_sink: 0.711  (mean own 0.698 vs 0.670, n=38)
 ```
+
+
+## results/contrastive_qwen3-4b-it_pairs.jsonl (12 labels)
+
+| metric | mean own | own > broader | own > narrower | own > other | |own − paraphrase| |
+|---|---|---|---|---|---|
+| hit_rate | 0.417 | 0.77 | 0.55 | 0.85 | 0.302 |
+| fpr (lower better) | 0.167 | 0.45 | 0.45 | 0.40 | 0.073 |
+| f1 | 0.449 | 0.77 | 0.55 | 0.85 | 0.347 |
+| auroc | 0.837 | 0.82 | 0.36 | 0.90 | 0.147 |
+| peak_ratio | 0.284 | 0.82 | 0.45 | 0.90 | 0.179 |
 
 
 ## Budget / composition (results/matching_qwen3-1.7b.jsonl, 40 items)

@@ -79,3 +79,6 @@ Running log of the autonomous session (times MST).
 - **01:15** Token-level sanity with augmentation: sim_corr 0.82 / 0.82 / 0.87 (from 0.79 / 0.74 / 0.84); token_auprc unchanged.
 - **01:30** Contrastive (12 labels): own > unrelated AUROC 0.90, > broader 0.82, but > narrower 0.36 (sufficiency bias).
   Pipeline demo regenerated with the z floor and per-pole tiers. 1.7B exl running.
+- **01:36** 1.7B example-level: matching exl_corr 0.925 (top-1 0.82; 1.7B token-level 0.825, 4B token-level 0.919),
+  raw separability 0.89, sanity 0.82 / 0.61 / 0.89. The simple per-text question is robust to small simulators.
+  All queued runs done.

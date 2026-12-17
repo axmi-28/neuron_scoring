@@ -296,6 +296,17 @@ example's true peak. Works with chat APIs that only expose top-20 logprobs of a 
 | sanity: > wrong pole | 0.84 / **0.92** | 0.89 / 0.89 / 0.87 |
 | z-mean `token_auprc` + `exl_auprc`: broader / narrower / wrong pole | 0.84 / 0.82 / **0.97** | |
 
+**Simulator size.** The example-level format degrades much less with a small simulator:
+
+| | 1.7B token-level `sim_corr` | 1.7B example-level `exl_corr` | 4B token-level `sim_corr` | 4B example-level `exl_corr` |
+|---|---|---|---|---|
+| matching win (top-1) | 0.825 (0.70) | **0.925 (0.82)** | 0.919 (0.85) | 0.931 (0.85) |
+| raw pooled separability | 0.65 | 0.89 | 0.72 | 0.93 |
+| > broader / narrower / wrong pole | 0.79 / 0.66 / 0.71 | 0.82 / 0.61 / 0.89 | 0.79 / 0.74 / 0.84 | 0.71 / 0.66 / 0.89 |
+
+A 1.7B model asked one question per text does as well as a 4B model asked to label every token. For an
+API deployment this means the cheapest available model with logprobs is probably enough for `exl`.
+
 Reading: the example-level score is better at *which neuron is this label about* (matching, cross-neuron
 comparability: independent per-text ratings do not drift, so no null calibration is needed) and worse at
 *is the label too broad* (it never has to say which token fires, so a broad topic label that covers the same
