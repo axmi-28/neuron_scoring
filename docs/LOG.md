@@ -84,5 +84,5 @@ Running log of the autonomous session (times MST).
   All queued runs done.
 - **02:10** 8B example-level: matching 0.938 / 0.950 / 0.956 (saturated), sanity broader 0.71–0.79 (same as 4B) →
   the exl broadness weakness is structural, not simulator size. Keeps token-level in the recommended combination.
-- **02:22** 8B example-level floors: own > token list 0.76–0.79, > kitchen sink 0.68–0.79 (stuffing penalized more
+- **02:17** 8B example-level floors: own > token list 0.76–0.79, > kitchen sink 0.68–0.79 (stuffing penalized more
   than at 4B). End of the run; all results committed.
