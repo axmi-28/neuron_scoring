@@ -3,14 +3,16 @@
     rank_neuron("qwen3-8b", 9, 10358, explanations, sim_path, judge_path, null_texts)
 
 Per explanation (dicts with description / typeName / pole / aspect, as from /api/feature):
-  - routing: STEERING -> logit_fit on the pole's promoted tokens; ACTIVATION -> token-level simulation on the
-    pole-oriented, held-out, stratified dashboard examples; BOTH -> scored on each pole, better pole kept;
+  - routing: STEERING -> logit_fit on the pole's promoted tokens; ACTIVATION -> simulation (token-level and/or
+    example-level, see `mode`) on the pole-oriented, held-out, stratified dashboard examples; BOTH (or no pole)
+    -> scored on each pole, better pole kept;
     np_min-act-logits -> NEGATIVE / ACTIVATION; dead neuron (gate never opens) -> status "dead", no score.
   - calibration: z and percentile vs. a per-neuron-pole null of `null_texts` (labels written for other
     neurons), scored with the same scorer. Nulls are label-independent, so they are computed once per
     neuron-pole and shared by all its labels (cache them).
-  - tiers: within each aspect, labels sorted by z; a new tier starts only when the paired bootstrap says the
-    previous label beats this one with >= `tie_conf` confidence (ACTIVATION labels on the same pole).
+  - tiers: within each (aspect, pole) list, labels sorted by z; a new tier starts only when the previous label
+    is confidently better (ACTIVATION: paired bootstrap over examples >= `tie_conf`, on the example-level
+    correlation when available; STEERING: P(yes) higher by >= 0.1).
 """
 
 from __future__ import annotations
@@ -48,7 +50,7 @@ def _route(e: dict) -> tuple[str, list[str]]:
     if t == "np_min-act-logits":
         return "ACTIVATION", ["NEGATIVE"]
     if t in ("np_max-act-logits", "oai_token-act-pair"):
-        return "ACTIVATION", [pole or "POSITIVE"] if pole in ("POSITIVE", "NEGATIVE") else ["POSITIVE"]
+        return "ACTIVATION", [pole] if pole in ("POSITIVE", "NEGATIVE") else ["POSITIVE"]
     aspect = aspect or "ACTIVATION"
     poles = ["POSITIVE", "NEGATIVE"] if pole in (None, "BOTH") else [pole]
     return aspect, poles
@@ -92,7 +94,7 @@ def rank_neuron(model: str, layer: int, index: int, explanations: list[dict], si
 
     null_cache: dict[tuple[str, str], dict[str, np.ndarray]] = {}
 
-    def null(aspect: str, pole: str) -> np.ndarray:
+    def null(aspect: str, pole: str) -> dict[str, np.ndarray]:
         if (aspect, pole) not in null_cache:
             ns = [scores(aspect, t, pole) for t in null_texts]
             null_cache[(aspect, pole)] = {m: np.array([n[m] for n in ns]) for m in ns[0]}
@@ -127,7 +129,8 @@ def rank_neuron(model: str, layer: int, index: int, explanations: list[dict], si
         for pole in ("POSITIVE", "NEGATIVE"):
             group = sorted([r for r in out if r.aspect == aspect and r.pole == pole and r.status == "ok"], key=lambda r: -r.z)
             _tiers(group, aspect, sim, kinds, tie_conf)
-    return sorted(out, key=lambda r: (r.status != "ok", r.aspect, r.pole or "", r.tier, -r.z if not np.isnan(r.z) else 0))
+    pole_order = {"POSITIVE": 0, "NEGATIVE": 1, None: 2}
+    return sorted(out, key=lambda r: (r.status != "ok", r.aspect, pole_order[r.pole], r.tier, -r.z if not np.isnan(r.z) else 0))
 
 
 def _tiers(group, aspect, sim, kinds, tie_conf):
