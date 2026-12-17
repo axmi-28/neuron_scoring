@@ -26,6 +26,9 @@ from nscore.scorers.output import p_yes
 from nscore.scorers.simulation import example_metrics, simulate, simulate_examples
 
 
+STD_FLOOR = {"logit_fit": 0.05, "token_auprc": 0.02, "exl_auprc": 0.02}
+
+
 @dataclass
 class Ranked:
     description: str
@@ -107,7 +110,9 @@ def rank_neuron(model: str, layer: int, index: int, explanations: list[dict], si
         for p in poles:
             sc = scores(aspect, e["description"], p)
             nl = null(aspect, p)
-            zs = [(sc[m] - nl[m].mean()) / (nl[m].std() + 1e-3) for m in sc]
+            # std floor: with 3 nulls the std can be ~0 (e.g. P(yes) = 0.00 for every unrelated label), which
+            # would blow z up; floor it at a fixed fraction of the metric's [0, 1] range.
+            zs = [(sc[m] - nl[m].mean()) / max(float(nl[m].std()), STD_FLOOR.get(m, 0.02)) for m in sc]
             pcts = [float(np.mean(sc[m] > nl[m]) + 0.5 * np.mean(sc[m] == nl[m])) for m in sc]
             z = float(np.mean(zs))
             if best is None or z > best[2]:
@@ -117,15 +122,24 @@ def rank_neuron(model: str, layer: int, index: int, explanations: list[dict], si
             r.status = "unscored"
         out.append(r)
 
+    # tiers within each (aspect, pole): poles are different features, so they are listed separately
     for aspect in ("ACTIVATION", "STEERING"):
-        group = sorted([r for r in out if r.aspect == aspect and r.status == "ok"], key=lambda r: -r.z)
-        tier = 0
-        for prev, cur in zip(group, group[1:]):
-            same_pole_sim = aspect == "ACTIVATION" and prev.pole == cur.pole
-            # ties judged on the cheapest simulation available (both kinds share the examples)
-            kb = kinds[-1]
-            conf = paired_bootstrap(sim(prev.description, prev.pole, kb), sim(cur.description, cur.pole, kb), 300) if same_pole_sim else 1.0
-            if conf >= tie_conf:
-                tier += 1
-            cur.tier = tier
-    return sorted(out, key=lambda r: (r.status != "ok", r.aspect, r.tier, -r.z if not np.isnan(r.z) else 0))
+        for pole in ("POSITIVE", "NEGATIVE"):
+            group = sorted([r for r in out if r.aspect == aspect and r.pole == pole and r.status == "ok"], key=lambda r: -r.z)
+            _tiers(group, aspect, sim, kinds, tie_conf)
+    return sorted(out, key=lambda r: (r.status != "ok", r.aspect, r.pole or "", r.tier, -r.z if not np.isnan(r.z) else 0))
+
+
+def _tiers(group, aspect, sim, kinds, tie_conf):
+    """Start a new tier only when the previous label is confidently better: paired bootstrap >= tie_conf for
+    ACTIVATION labels (same examples), |Δ P(yes)| >= 0.1 for STEERING labels (one forward pass, no resampling)."""
+    tier = 0
+    for prev, cur in zip(group, group[1:]):
+        if aspect == "ACTIVATION":
+            kb = kinds[-1]  # cheapest simulation available; both kinds share the examples
+            better = paired_bootstrap(sim(prev.description, prev.pole, kb), sim(cur.description, cur.pole, kb), 300) >= tie_conf
+        else:
+            better = prev.raw - cur.raw >= 0.1
+        if better:
+            tier += 1
+        cur.tier = tier
