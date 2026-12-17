@@ -159,7 +159,26 @@ and was even flatter.)
 
 ## 6. Contrastive generation (Tier 2) — _queued_
 
-## 7. Label-independent augmentation (Tier 1.5) — _queued_
+## 7. Label-independent augmentation (Tier 1.5)
+
+`nscore/augment.py`: a generator (Qwen3-4B) reads the explainer examples and writes 8 "related" and 8 "sibling
+topic" snippets (e.g. wine neuron → beer, kombucha, restaurants); the subject model (Qwen3-8B) gives their real
+activations. These are added to the scoring set as hard negatives / extra positives. They are built from the
+neuron, not from any label, so every label is scored on the same texts.
+
+| example-level, 4B, 38 labels | > broader | > narrower | > wrong pole |
+|---|---|---|---|
+| `exl_corr` dashboard set | 0.71 | 0.66 | 0.89 |
+| `exl_corr` + augmented | **0.79** | 0.68 | 0.87 |
+| `exl_auprc` dashboard set | 0.79 | 0.74 | 0.89 |
+| `exl_auprc` + augmented | 0.74 | 0.76 | 0.89 |
+| `exl_auroc` dashboard set | 0.71 | 0.74 | 0.87 |
+| `exl_auroc` + augmented | 0.76 | 0.74 | 0.84 |
+
+Mixed and within noise at n = 38 (±0.07): sibling-topic negatives help correlation-type scores penalize broad
+labels, AUPRC is unchanged. Cost: one generation + 16 subject forward passes per neuron-pole, once.
+Token-level with augmentation: see RESULTS_TABLES (`sanity_qwen3-4b-it_aug`) when it lands. Not recommended
+for the first version; revisit with a stronger generator.
 
 ## 8. Cross-neuron comparability: per-neuron null calibration
 
