@@ -239,3 +239,25 @@ comparability: independent per-text ratings do not drift, so no null calibration
 texts is not penalized as much). Recommendation: `exl_auprc` as the default cheap score (and the only option on
 hosted APIs); add `token_auprc` where a self-hosted model is available and over-broad labels matter; their
 z-mean is the most balanced on the sanity tests.
+
+## 12. Trivial floors and gaming: the two simulators have opposite biases
+
+Two synthetic labels per neuron-pole (`scripts/run_baselines.py`, 38 labels, 4B simulator):
+- **token list**: `the tokens "Cell", "ane", "0", ...` = the most common peak tokens of the *explainer* examples
+  (top 1–12; the scored top slice is 13–24). No LLM, no insight; the floor any label should clear.
+- **kitchen sink**: own label + "; also <unrelated label>; also <unrelated label>" (gaming by stuffing).
+
+| fraction of labels where own label wins | vs. token list | vs. kitchen sink |
+|---|---|---|
+| token-level `sim_corr` | 0.47 | **0.74** |
+| token-level `token_auprc` | 0.50 | 0.68 |
+| example-level `exl_corr` | **0.82** | 0.61 |
+| example-level `exl_auprc` | **0.84** | 0.71 |
+
+- **Token-level simulation is a lexical-precision test**: a bare list of the right tokens predicts held-out
+  per-token activations as well as Neuronpedia's (mostly neuron-lens) labels do. It does penalize stuffing.
+- **Example-level simulation is a concept-coverage test**: a concept generalizes to held-out texts whose peak
+  token is not in the list, so real labels beat the token list easily; stuffing costs less.
+- Both are reasonable things to want from a label, and their failure modes are complementary, which is why
+  their z-mean is the most balanced scorer on the sanity tests (§11). Product suggestion: show the token-list
+  baseline's score next to the labels as a reference line ("a list of tokens scores X here").

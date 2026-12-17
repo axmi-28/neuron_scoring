@@ -69,3 +69,6 @@ Running log of the autonomous session (times MST).
   but per item own > unrelated only 60%; own/paraphrase lift r = 0.91 across neurons → KL measures the reader at
   this scale. Negative result: not a usable reference without a strong reader. Listwise crashed on a dead neuron
   (NaN typical) → fixed, re-queued.
+- **00:15** Floors/gaming (38 labels): token-level scores can't tell real labels from a bare token list (own wins
+  0.47–0.50) but punish stuffing (0.68–0.74); example-level is the reverse (0.82–0.84 vs list, 0.61–0.71 vs stuffing).
+  Complementary biases → z-mean ensemble.
