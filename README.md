@@ -76,12 +76,30 @@ results/               raw jsonl outputs of every run
 ## Running
 
 ```bash
-uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python mlx mlx-lm numpy scipy scikit-learn pandas transformers huggingface_hub
-.venv/bin/python scripts/build_dataset.py --n 100
-.venv/bin/python scripts/run_matching.py --sim qwen3-4b-it --n-items 40 --k 4
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python mlx mlx-lm numpy scipy scikit-learn pandas transformers huggingface_hub pytest
+.venv/bin/python -m pytest -q tests                      # no models needed
+.venv/bin/python scripts/build_dataset.py --n 100        # sample neurons + their Neuronpedia explanations
+.venv/bin/python scripts/run_matching.py --sim qwen3-4b-it --n-items 40 --k 4              # token-level
+.venv/bin/python scripts/run_matching.py --sim qwen3-4b-it --n-items 40 --k 4 --mode exl   # example-level
 .venv/bin/python scripts/analyze_matching.py results/matching_qwen3-4b-it.jsonl
+.venv/bin/python scripts/demo_pipeline.py --sim qwen3-4b-it 9/10358 24/2665               # rank all labels of a neuron
+.venv/bin/python scripts/make_tables.py                  # regenerate docs/RESULTS_TABLES.md from results/
 ```
+
+`scripts/queue_final.sh` is the exact sequence of the last batch of runs (one MLX process at a time; two
+at once on a 26 GB laptop swaps).
 
 Models (`nscore/models.py`): simulator `Qwen3-1.7B` or `mlx-community/Qwen3-4B-Instruct-2507-4bit`;
 subject `mlx-community/Qwen3-8B-8bit` (reproduces dashboard activations, median window corr ≥ 0.975).
-On a GPU server the same code maps onto vLLM / HF with `prompt_logprobs`.
+On a GPU server the same code maps onto vLLM / HF with `prompt_logprobs`; the example-level scorer also runs
+on any OpenAI-compatible API (`integration/sim_exl_openai.ts`).
+
+## Limitations
+
+- One subject model (Qwen3-8B), 110 random neurons, 38–40 labels per meta-evaluation: differences under ~0.07
+  are within noise. Labels are mostly from neuron-lens (the most common source on these neurons).
+- Small local simulators (1.7B / 4B, 4-bit). Every protocol improved with the bigger one; absolute numbers will
+  move with a frontier simulator, the comparisons between protocols are the point.
+- The sanity variants (broader / narrower / paraphrase) were written by Qwen3-4B and assume the source label has
+  the right granularity; the wrong-pole and other-neuron tests are the cleanest ground truth.
+- KL recovery and contrastive generation were run on 12–15 neuron-poles only.
