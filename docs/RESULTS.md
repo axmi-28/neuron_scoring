@@ -157,7 +157,24 @@ cheap or a reliable way to sort labels**; use it offline with a frontier reader,
 cheap score, not as the score. (`scripts/analyze_kl.py`; the 1.7B run is in `kl_qwen3-1.7b_unknown_partial.jsonl`
 and was even flatter.)
 
-## 6. Contrastive generation (Tier 2) — _queued_
+## 6. Contrastive generation (Tier 2)
+
+`nscore/scorers/contrastive.py`, minimal-pair mode: Qwen3-4B writes 8 pairs of texts from the label (one that
+should fire, one near-miss that should not); Qwen3-8B gives real activations; hit = peak ≥ 30% of the neuron's
+typical top peak. 12 labels (`scripts/run_contrastive.py`):
+
+| metric | mean own | own > broader | own > narrower | own > unrelated |
+|---|---|---|---|---|
+| F1 | 0.45 | 0.77 | 0.55 | 0.85 |
+| AUROC (positives vs. near-misses) | 0.84 | 0.82 | **0.36** | **0.90** |
+| hit rate | 0.42 | 0.77 | 0.55 | 0.85 |
+
+It tells a neuron's label from unrelated ones and from broadened ones, but **prefers narrower labels**: a narrow
+label produces stereotyped positives that reliably fire and clean near-misses, i.e. generation-based tests
+measure *sufficiency* of the label, not coverage (as Huang et al. 2023 note). Mean own hit rate is only 0.42:
+over half of the texts written from a label that "describes" the neuron do not make it fire. Costly
+(generation + subject forward passes) and biased toward narrowness: a useful complement for spot checks (it is
+the only test that runs the real model on new text), not the score of record.
 
 ## 7. Label-independent augmentation (Tier 1.5)
 
@@ -344,3 +361,23 @@ on the independent check and does not collapse it: no sign of Goodhart at n = 12
 check is noisy (contrastive F1 swings 0 ↔ 1 between labels with the same idea). The 4B explainer over-fits the
 few examples it sees ("Jesus praying in Gethsemane" for a grief/prayer neuron; "numbers" for an aviation
 neuron) and its labels lose to the existing source labels; a bigger explainer is the obvious next step.
+
+## 15. What the product view looks like
+
+`scripts/demo_pipeline.py` → `results/pipeline_demo_both.md` (8 multi-label neurons; mode `both`, 3 null labels).
+Excerpt, Qwen3-8B layer 9 neuron 10358:
+
+| tier | aspect | pole | source | explanation | z |
+|---|---|---|---|---|---|
+| 0 | ACTIVATION | + | oai_token-act-pair | words naming flavor and aroma notes in wine tasting descriptions (tea, coffee, berries…) | 8.0 |
+| 1 | ACTIVATION | + | np_max-act-logits | tea and coffee | 5.7 |
+| 0 | ACTIVATION | − | neuron-lens | wine and alcohol terms (wine, bordeaux, cellars, vintage) | 4.4 |
+| 1 | ACTIVATION | − | modelmapper | Wine and winemaking: wines, grapes, cellars, producers… | 4.4 |
+| 1 | ACTIVATION | − | modelmapper | Wine and wine-making terminology across languages… | 4.1 |
+| 1 | ACTIVATION | − | np_min-act-logits | wine | 2.1 |
+| 0 | STEERING | − | modelmapper / neuron-lens / persona-neurons / neuron-personas | Needed for: Wine / wine, champagne… / sommelier / Wine Bottle | 20 (all tied) |
+| 0 | STEERING | + | neuron-personas | Student | 0.0 |
+
+The two poles are different features (flavor notes vs. wine vocabulary) and each gets its own ranked list; the
+current UI shows all of these as one list scored against the positive pole. Layer 2 neuron 7503 comes back as
+`dead` instead of a ranking.
