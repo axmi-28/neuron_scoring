@@ -107,7 +107,33 @@ Persona Neurons 1.00 (2). Persona labels ("University Student") are about the mo
 steering, not next-token logits, so a token-list judge under-rates them; they need the steering judge.
 Cost: ~300 prompt tokens, ~1 s per label on the laptop.
 
-## 5. Agreement with KL recovery (Tier 3 reference) — _running_
+## 5. Agreement with KL recovery (Tier 3 reference): a negative result at this scale
+
+Setup (`scripts/run_kl.py`, 15 neuron-poles × 6 labels: own, paraphrase, broader, narrower, 2 unrelated): the
+4B simulator's per-token predictions for each label are mapped to activations (label-independent 10-level
+table) and patched into Qwen3-8B on held-out high-activation passages; score = share of the zero-ablation KL
+restored, rescaled between a constant reader (0) and the perfect 10-level reader (1) = **KL lift**.
+
+| label | KL lift | KL recovery |
+|---|---|---|
+| own | 0.127 | 0.350 |
+| paraphrase | 0.128 | 0.346 |
+| narrower | 0.078 | 0.321 |
+| broader | 0.037 | 0.309 |
+| unrelated (2 per item) | 0.036 | 0.305 |
+
+Perfect-reader ceiling 0.754, constant reader 0.285. On average KL ranks labels sensibly (own ≈ paraphrase >
+narrower > broader ≈ unrelated), but **per item it is too noisy to be a reference**: own beats an unrelated
+label in only 60% of pairs (the cheap simulation score: 92%), own-vs-paraphrase KL lift correlates 0.91 across
+neurons (the neuron, not the label, sets the number), and within-item agreement with the cheap metrics is
+ρ ≈ 0.15–0.21 (pairwise: `exl_corr` 0.71, `token_auprc` 0.66, `sim_corr` 0.57).
+
+Why: the label only enters KL through the reader's per-token predictions, and a 4B reader recovers just 13%
+of the gap between a constant guess and a perfect reader. Goodfire's KL protocol works with a strong reader;
+with a small one, KL recovery measures the reader. Implication for Neuronpedia: **KL substitution is not a
+cheap or a reliable way to sort labels**; use it offline with a frontier reader, on a sample, to validate the
+cheap score, not as the score. (`scripts/analyze_kl.py`; the 1.7B run is in `kl_qwen3-1.7b_unknown_partial.jsonl`
+and was even flatter.)
 
 ## 6. Contrastive generation (Tier 2) — _queued_
 

@@ -49,6 +49,8 @@ def main():
         cands = [it] + rng.sample(others, args.k)
         pole = "POSITIVE" if it["pole"] == "BOTH" else it["pole"]
         exs = scoring_set("qwen3-8b", it["layer"], it["index"], pole)
+        if not any(e.source == "top" for e in exs):  # dead neuron (nscore.data.neuron_status)
+            continue
         p = judge([c["text"] for c in cands], exs, mp, typical(exs))
         out.write(json.dumps({"task": "matching", "item": n, "pole": it["pole"], "type": it["type"], "probs": p.tolist()}) + "\n")
         out.flush()
@@ -60,6 +62,8 @@ def main():
             continue
         pole = "POSITIVE" if it["pole"] == "BOTH" else it["pole"]
         exs = scoring_set("qwen3-8b", it["layer"], it["index"], pole)
+        if not any(e.source == "top" for e in exs):
+            continue
         p = judge([v["text"], v["broader"], v["narrower"]], exs, mp, typical(exs))
         out.write(json.dumps({"task": "sanity", "id": v["id"], "pole": it["pole"], "probs": p.tolist()}) + "\n")
         out.flush()

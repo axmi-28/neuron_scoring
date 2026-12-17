@@ -65,3 +65,7 @@ Running log of the autonomous session (times MST).
 - **23:45** 4B sanity (token): token_auprc broad 0.89 / narrow 0.76 / wrong pole 0.92; legacy AUROC 0.53 / 0.62.
   exl sanity: exl_auprc 0.79 / 0.74 / 0.89 — cheaper, better matching and absolute calibration, softer on
   over-broad labels. z-mean token_auprc + exl_auprc 0.84 / 0.82 / 0.97.
+- **00:05** KL reference (4B reader, 15 items): mean lift own 0.13 ≈ paraphrase > narrower 0.08 > broader ≈ unrelated 0.04,
+  but per item own > unrelated only 60%; own/paraphrase lift r = 0.91 across neurons → KL measures the reader at
+  this scale. Negative result: not a usable reference without a strong reader. Listwise crashed on a dead neuron
+  (NaN typical) → fixed, re-queued.
