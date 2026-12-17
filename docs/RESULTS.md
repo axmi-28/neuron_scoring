@@ -321,3 +321,22 @@ rewrite a third of the time: an LLM judge looking at examples asks "does the lab
 recall-style question as the legacy detection scorers (and Oikarinen et al.'s failure case). It also only gives
 relative scores (no absolute quality, no cross-neuron comparison). Use: a fast first pass or tie-breaker, not
 the score of record.
+
+## 14. Is the cheap score safe to optimize? (score-guided label selection)
+
+If Neuronpedia sorts labels by the cheap score, explainers (human or LLM) will be tuned against it. Test
+(`scripts/run_select.py`, 12 neuron-poles): Qwen3-4B writes 4 labels per neuron in different styles from the
+explainer examples (top 1–12); pick the one with the best token-level `sim_corr` on the held-out set; check it
+with an **independent** scorer: contrastive generation (labels → 8 minimal pairs → real Qwen3-8B activations).
+
+| label | contrastive F1 | contrastive AUROC |
+|---|---|---|
+| best of 4 generated, by cheap score | 0.451 | 0.717 |
+| median of the 4 generated | 0.383 | 0.694 |
+| existing source label (mostly neuron-lens) | 0.449 | **0.837** |
+
+Within a neuron, Spearman(cheap score, contrastive AUROC) = 0.24. Selecting by the cheap score helps a little
+on the independent check and does not collapse it: no sign of Goodhart at n = 12, but the signal is weak and the
+check is noisy (contrastive F1 swings 0 ↔ 1 between labels with the same idea). The 4B explainer over-fits the
+few examples it sees ("Jesus praying in Gethsemane" for a grief/prayer neuron; "numbers" for an aviation
+neuron) and its labels lose to the existing source labels; a bigger explainer is the obvious next step.
