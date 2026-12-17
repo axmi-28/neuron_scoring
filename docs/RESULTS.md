@@ -261,3 +261,22 @@ Two synthetic labels per neuron-pole (`scripts/run_baselines.py`, 38 labels, 4B 
 - Both are reasonable things to want from a label, and their failure modes are complementary, which is why
   their z-mean is the most balanced scorer on the sanity tests (§11). Product suggestion: show the token-list
   baseline's score next to the labels as a reference line ("a list of tokens scores X here").
+
+## 13. Listwise judge: cheapest, but rewards breadth
+
+`nscore/scorers/listwise.py`: one prompt per neuron shows ~16 held-out examples (top, quantile bands and
+non-firing, each with its 0–9 level and the peak token marked) and all candidate labels as A, B, C...; the
+next-token distribution over letters, averaged over all cyclic orderings, ranks the labels. Cost for a neuron
+with n labels: n forward passes of ~1.5k tokens, shared by all labels (~0.5 s per label on the laptop).
+
+| Qwen3-4B judge | result |
+|---|---|
+| matching (own vs. 4 unrelated, 38 labels) | win 0.928, top-1 0.84, NEGATIVE-pole win 1.00 |
+| sanity: own preferred over broader | **0.68** |
+| sanity: own preferred over narrower | 0.97 |
+
+As good as simulation at telling a neuron's label from other neurons' labels, but it picks the over-broad
+rewrite a third of the time: an LLM judge looking at examples asks "does the label cover them?", the same
+recall-style question as the legacy detection scorers (and Oikarinen et al.'s failure case). It also only gives
+relative scores (no absolute quality, no cross-neuron comparison). Use: a fast first pass or tie-breaker, not
+the score of record.

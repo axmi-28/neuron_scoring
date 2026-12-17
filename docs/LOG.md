@@ -72,3 +72,5 @@ Running log of the autonomous session (times MST).
 - **00:15** Floors/gaming (38 labels): token-level scores can't tell real labels from a bare token list (own wins
   0.47–0.50) but punish stuffing (0.68–0.74); example-level is the reverse (0.82–0.84 vs list, 0.61–0.71 vs stuffing).
   Complementary biases → z-mean ensemble.
+- **00:16** Listwise judge (4B, 38 neurons): matching win 0.93 / top-1 0.84 at ~0.5 s per label, but own > broader
+  only 0.68 (own > narrower 0.97) → breadth-biased like the legacy detection scorers. Not the score of record.
