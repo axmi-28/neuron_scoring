@@ -26,14 +26,20 @@ Same simulator for every row; "legacy" = Neuronpedia's current example selection
 rescaled + near-zero + decoys) with a threshold-free AUROC (its balanced accuracy is degenerate with a
 logprob simulator and is not a fair stand-in for the LLM yes/no judges).
 
-| Qwen3-1.7B simulator | win rate | top-1 (chance .20) | NEGATIVE-pole labels |
-|---|---|---|---|
-| **proposed `sim_corr`** (token Pearson, stratified held-out set) | **0.825** [.71,.92] | 0.70 | 0.94 |
-| **proposed `token_auprc`** | **0.825** [.71,.92] | 0.75 | 0.91 |
-| top-only correlation (ranks 13–24 only) | 0.684 | 0.50 | 0.77 |
-| legacy protocol (AUROC) | 0.775 [.68,.87] | 0.55 | 0.77 |
+| simulator | scorer | win rate [95% CI] | top-1 (chance .20) | NEGATIVE-pole labels |
+|---|---|---|---|---|
+| **Qwen3-4B** | **proposed `sim_corr`** (token Pearson, stratified held-out set) | **0.919** [.84,.98] | **0.85** | **0.97** |
+| Qwen3-4B | proposed `token_auprc` | 0.887 [.81,.96] | 0.78 | 0.94 |
+| Qwen3-4B | top-only correlation (ranks 13–24 only) | 0.888 | 0.76 | 0.95 |
+| Qwen3-4B | legacy protocol (AUROC) | 0.809 [.72,.89] | 0.57 | 0.70 |
+| Qwen3-4B | legacy protocol (balanced accuracy, as deployed) | 0.572 | 0.15 | 0.59 |
+| Qwen3-1.7B | proposed `sim_corr` | 0.825 [.71,.92] | 0.70 | 0.94 |
+| Qwen3-1.7B | proposed `token_auprc` | 0.825 [.71,.92] | 0.75 | 0.91 |
+| Qwen3-1.7B | legacy protocol (AUROC) | 0.775 [.68,.87] | 0.55 | 0.77 |
 
-The NEGATIVE-pole column is where pole-aware scoring matters most. Results with the 4B simulator: _pending_.
+The NEGATIVE-pole column is where pole-aware scoring matters most (0.97 vs 0.70 with the same 4B simulator).
+A bigger simulator helps the proposed protocol a lot (0.83 → 0.92) and the legacy protocol little (0.78 → 0.81):
+the legacy example selection, not the simulator, is the bottleneck.
 
 ## 2. Sanity variants (38 labels; broader / narrower / paraphrase written by Qwen3-4B)
 
@@ -52,22 +58,26 @@ noise floor of a 1.7B simulator. _4B and augmented-set results pending._
 
 ## 3. Budget, composition, reliability (from cached simulations)
 
-| scoring set (1.7B sim) | examples | ~prompt tokens | win (`sim_corr`) | win (`token_auprc`) |
-|---|---|---|---|---|
-| stratified | 8 | 1.3k | 0.734 | 0.651 |
-| stratified | 24 | 4.0k | 0.775 | 0.768 |
-| stratified | 53 | 8.9k | 0.825 | 0.821 |
-| top only | 12 | 2.0k | 0.684 | 0.736 |
-| bands only | 35 | 5.9k | 0.719 | 0.711 |
-| top + bands | 47 | 7.9k | 0.819 | 0.827 |
+| scoring set | examples | ~prompt tokens | 1.7B `sim_corr` | 1.7B `token_auprc` | 4B `sim_corr` | 4B `token_auprc` |
+|---|---|---|---|---|---|---|
+| stratified | 8 | 1.3k | 0.734 | 0.651 | 0.810 | 0.737 |
+| stratified | 16 | 2.7k | 0.735 | | 0.828 | 0.827 |
+| stratified | 24 | 4.0k | 0.775 | 0.768 | 0.863 | 0.826 |
+| stratified | 36 | 6.0k | 0.805 | | 0.900 | 0.864 |
+| stratified | 53 | 8.9k | 0.825 | 0.821 | 0.919 | 0.885 |
+| top only | 12 | 2.0k | 0.684 | 0.736 | 0.888 | 0.892 |
+| bands only | 35 | 5.9k | 0.719 | 0.711 | 0.875 | 0.803 |
+| top + bands | 47 | 7.9k | 0.819 | 0.827 | 0.912 | 0.885 |
 
 - What matters is **mixing** the top slice with the quantile bands; opposite-pole examples add little to matching
   (they matter for the wrong-pole test).
 - Split-half reliability of `sim_corr` across 200 (label, neuron) pairs: 0.48 per half → 0.65 at full length
-  (Spearman–Brown). _4B pending._
+  (Spearman–Brown) with 1.7B; **0.58 → 0.74 with 4B**.
 - Label length does not bias the score: Spearman(len, `sim_corr`) = 0.02 over unrelated labels.
-- Permutation falsifier (re-pair predictions with other examples' activations): p < .05 for 28% of own
-  labels vs. 11% of unrelated labels (1.7B).
+- Permutation falsifier (re-pair predictions with other examples' activations, `scripts/analyze_falsifier.py`):
+  p < .05 for 28% of own labels vs. 11% of unrelated labels (1.7B); **50% vs. 18% (4B)**, median p 0.05 vs 0.41.
+  So half of the (mostly neuron-lens) own labels carry evidence a shuffled neuron could not produce; the
+  other half are not distinguishable from chance on held-out data even though they are on-topic.
 
 ## 4. Output side: `logit_fit` for STEERING labels (Qwen3-4B judge, 80 labels)
 
