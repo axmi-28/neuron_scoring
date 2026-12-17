@@ -38,3 +38,22 @@ def test_pole_threshold_orientation():
     rec = {"quantiles": {"q": [0.001, 0.5, 0.999], "v": [-5.0, 0.0, 2.0]}}
     assert abs(pole_threshold(rec, "POSITIVE", 0.999) - 2.0) < 1e-9
     assert abs(pole_threshold(rec, "NEGATIVE", 0.999) - 5.0) < 1e-9
+
+
+def test_null_table_and_percentile():
+    from nscore.calibrate import NullTable, per_neuron_percentile
+
+    t = NullTable.from_rows([{"m": v} for v in [0.0, 0.1, 0.2, 0.3]], "m")
+    assert t.percentile(0.25) == 0.75 and t.percentile(-1) == 0.0
+    assert per_neuron_percentile(0.5, [0.1, 0.5, 0.9]) == 0.5
+
+
+def test_permutation_p_detects_real_signal():
+    from nscore.metrics import permutation_p
+    from nscore.scorers.simulation import SimOutput
+
+    rng = np.random.default_rng(0)
+    true = [np.where(rng.random(20) < 0.2, rng.random(20) * 10, 0.0) for _ in range(30)]
+    good = SimOutput(expected=[t / 2 + rng.random(20) * 0.1 for t in true], p_fire=[np.zeros(20)] * 30, true=true, sources=["band"] * 30, n_prompt_tokens=0, seconds=0, mass=1)
+    bad = SimOutput(expected=[rng.random(20) for _ in true], p_fire=[np.zeros(20)] * 30, true=true, sources=["band"] * 30, n_prompt_tokens=0, seconds=0, mass=1)
+    assert permutation_p(good, 100) < 0.05 and permutation_p(bad, 100) > 0.05
