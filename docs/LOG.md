@@ -49,6 +49,9 @@ Running log of the autonomous session (times MST).
   logprobs, cyclic-shift debiased. Wine neuron: correct label 0.98 vs "food and drink" 0.015.
 - **22:15** Format ensembling (1.7B): z-mean of `unknown` sim_corr + `zero` token_auprc → matching win
   0.887 (top-1 0.775) vs 0.825/0.850 alone. Two prompt formats make partly independent errors.
-- **23:25** 4B matching done (40 items): `sim_corr` win 0.919, top-1 0.85, NEG 0.97 vs legacy AUROC 0.81 / NEG 0.70.
+- **22:40** 4B matching done (40 items): `sim_corr` win 0.919, top-1 0.85, NEG 0.97 vs legacy AUROC 0.81 / NEG 0.70.
   Reliability 0.74 (1.7B: 0.65). Falsifier: own p<.05 50% vs unrelated 18%. Calibration pooled AUROC 0.72 → 0.87.
   1.7B `self` format: sim_corr 0.850 / top-1 0.78 (best single 1.7B config, 2× cost).
+- **22:50** Dead neurons (gate never opens: 4/110, 2 labeled) explain 2 of the 6 4B matching failures →
+  `neuron_status`. Paired bootstrap tie detection: ≥0.9 confidence orders 76% of pairs, 97.5% correctly (4B).
+  `nscore/pipeline.py::rank_neuron` = routing + pole + null z + tie tiers + dead flag (the product call).
