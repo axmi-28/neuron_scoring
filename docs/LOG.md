@@ -24,3 +24,12 @@ Running log of the autonomous session (times MST).
 - **21:35** Machine was swapping (25 GB) with 4 MLX processes → capped Metal cache, moved to a sequential
   queue (`scripts/queue.sh`). Contrastive scorer v2 (minimal pairs) after v1's 4B near-misses kept the concept.
   INTEGRATION.md + reference FastAPI route (`integration/autointerp_route.py`), unit tests.
+- **21:45** 1.7B matching final (40 items): sim_corr win 0.825 / top-1 0.70; token_auprc 0.825 / 0.75;
+  legacy AUROC 0.775 / 0.55. Budget curve: 8 ex → 0.73, 53 ex → 0.825; top+bands is what matters.
+  Split-half reliability 0.65 (1.7B). Permutation falsifier p<.05: own 28% vs unrelated 11%.
+- **21:55** Sanity (1.7B, 38 labels): own > broader: sim_corr 0.79 vs legacy AUROC 0.63 (legacy rewards
+  over-broad labels, as Oikarinen et al. predict); own > narrower 0.66 / token_auprc 0.76 vs legacy 0.71;
+  wrong pole token_auprc 0.82.
+- **21:58** New: label-independent augmentation (`nscore/augment.py`): generator writes related +
+  sibling-topic variants of the top examples, subject model labels them. Wine neuron: beer/kombucha/café
+  texts ≈ 0.3–4.8 vs wine texts 9–24 → real hard negatives for too-broad labels. Queued sanity on aug set.

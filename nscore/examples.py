@@ -29,6 +29,13 @@ def scoring_set(model: str, layer: int, index: int, pole: str, n_top: int = 12, 
     return out
 
 
+def scoring_set_aug(model: str, layer: int, index: int, pole: str, **kw) -> list[Example]:
+    """scoring_set + the label-independent augmented examples (nscore/augment.py), if built."""
+    from nscore.augment import aug_examples
+
+    return scoring_set(model, layer, index, pole, **kw) + aug_examples(model, layer, index, pole)
+
+
 def explainer_set(model: str, layer: int, index: int, pole: str, n: int = 12) -> list[Example]:
     """The examples an explainer is allowed to see (disjoint from scoring_set's top slice)."""
     rec = fetch_dashboard(model, layer, index)

@@ -19,7 +19,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from nscore.examples import scoring_set  # noqa: E402
+from nscore.examples import scoring_set, scoring_set_aug  # noqa: E402
 from nscore.legacy import legacy_metrics, legacy_set  # noqa: E402
 from nscore.metrics import sim_metrics  # noqa: E402
 from nscore.models import resolve  # noqa: E402
@@ -30,9 +30,15 @@ METRICS = ["sim_corr", "token_auprc", "ex_corr", "ex_auprc", "ex_auroc", "legacy
 OPP = {"POSITIVE": "NEGATIVE", "NEGATIVE": "POSITIVE"}
 
 
+SET = "v1"
+
+
 def score(model_path, sim, fs, text, it, pole, legacy_type):
-    exs = scoring_set("qwen3-8b", it["layer"], it["index"], pole)
-    key = {"sim": sim, "fs": fs, "text": text, "n": [it["layer"], it["index"], pole], "set": "v1"}
+    if SET == "aug":
+        exs = scoring_set_aug("qwen3-8b", it["layer"], it["index"], pole)
+    else:
+        exs = scoring_set("qwen3-8b", it["layer"], it["index"], pole)
+    key = {"sim": sim, "fs": fs, "text": text, "n": [it["layer"], it["index"], pole], "set": SET}
     m = sim_metrics(cached_sim(key, lambda: simulate(text, exs, model_path, fewshot=bool(fs))))
     if legacy_type is not None:
         lex = legacy_set("qwen3-8b", it["layer"], it["index"], legacy_type)
@@ -46,7 +52,11 @@ def run(args):
     rows = [json.loads(l) for l in open(ROOT / "data" / "neurons.jsonl")]
     by_id = {it["id"]: it for it in items_from(rows)}
     variants = [json.loads(l) for l in open(ROOT / "data" / "variants.jsonl")]
-    out = ROOT / "results" / f"sanity_{args.sim}.jsonl"
+    global SET
+    SET = args.set
+
+
+    out = ROOT / "results" / f"sanity_{args.sim}{'' if SET == 'v1' else '_' + SET}.jsonl"
     f = out.open("w")
     t0 = time.time()
     for n, v in enumerate(variants):
@@ -56,7 +66,7 @@ def run(args):
         rec = {"id": v["id"], "pole": it["pole"], "type": it["type"], "text": v["text"]}
         for kind in ("own", "broader", "narrower", "paraphrase"):
             text = v["text"] if kind == "own" else v[kind]
-            rec[kind] = score(model_path, args.sim, args.fewshot, text, it, it["pole"], it["type"])
+            rec[kind] = score(model_path, args.sim, args.fewshot, text, it, it["pole"], it["type"] if SET == "v1" else None)
         rec["wrong_pole"] = score(model_path, args.sim, args.fewshot, v["text"], it, OPP[it["pole"]], None)
         f.write(json.dumps(rec) + "\n")
         f.flush()
@@ -89,6 +99,7 @@ if __name__ == "__main__":
     ap.add_argument("--sim", default="qwen3-1.7b")
     ap.add_argument("--fewshot", type=int, default=1)
     ap.add_argument("--summarize", nargs="*")
+    ap.add_argument("--set", default="v1", help="v1 (dashboard) or aug (dashboard + augmented)")
     a = ap.parse_args()
     if a.summarize:
         for p in a.summarize:
