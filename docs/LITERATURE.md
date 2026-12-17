@@ -99,7 +99,14 @@ Neuronpedia scorer. Dates are as reported by the sources.
 - **Neuron Persona Library**, **Persona Neurons**: steering + "Who are you?" replies judged by Claude Haiku 5.5;
   weirdness/coherence and reproducibility (92% of clear personas reproduce across batch layouts), not accuracy.
   → These are STEERING labels; activation scorers do not apply.
-- Leads not yet read: Paulo & Belrose 2025 (arXiv 2507.08473, "list exam"), Shabalin & Piotrowski 2026
+- **Paulo & Belrose 2025** (arXiv 2507.08473, *Evaluating SAE interpretability without explanations*): intruder
+  detection: an LLM sees 4 activating examples from one activation decile + 1 non-activating intruder and picks
+  the intruder; accuracy averaged over deciles. Human vs. Claude Sonnet 3.5 Spearman 0.85 (humans 65% accuracy,
+  inter-human 0.87); embedding clustering correlates weakly with humans (0.48); an 8B judge tracks humans poorly.
+  It scores the *neuron's* interpretability, not a label → useful as a gate before ranking labels (an
+  uninterpretable pole should show "no label is reliable" rather than a sorted list), alongside our dead flag and
+  permutation p.
+- Leads not yet read: Shabalin & Piotrowski 2026
   (arXiv 2610.24521, transcoder features ≈ neurons), Lu et al. 2026 (arXiv 2601.10387, persona judge).
 
 ## How our measurements line up with the literature
