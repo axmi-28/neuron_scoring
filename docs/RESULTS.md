@@ -2,7 +2,8 @@
 
 Setup: 110 random Qwen3-8B MLP neurons from Neuronpedia (plus Neuronpedia's 10 sample neurons),
 277 explanations. Evidence = public neuron dashboards. Simulators: Qwen3-1.7B (bf16) and
-Qwen3-4B-Instruct-2507 (4-bit), both via MLX on an Apple M5 laptop. Subject model for Tier 2/3:
+Qwen3-4B-Instruct-2507 (4-bit), both via MLX on an Apple M5 laptop (plus Qwen3-8B 8-bit for one
+example-level scaling point). Subject model for Tier 2/3:
 Qwen3-8B 8-bit MLX, which reproduces the dashboard activations (median per-window correlation
 0.975–1.000 on 8 neurons × 12 examples, peak values within ~10%).
 
@@ -298,14 +299,17 @@ example's true peak. Works with chat APIs that only expose top-20 logprobs of a 
 
 **Simulator size.** The example-level format degrades much less with a small simulator:
 
-| | 1.7B token-level `sim_corr` | 1.7B example-level `exl_corr` | 4B token-level `sim_corr` | 4B example-level `exl_corr` |
-|---|---|---|---|---|
-| matching win (top-1) | 0.825 (0.70) | **0.925 (0.82)** | 0.919 (0.85) | 0.931 (0.85) |
-| raw pooled separability | 0.65 | 0.89 | 0.72 | 0.93 |
-| > broader / narrower / wrong pole | 0.79 / 0.66 / 0.71 | 0.82 / 0.61 / 0.89 | 0.79 / 0.74 / 0.84 | 0.71 / 0.66 / 0.89 |
+| | 1.7B token-level `sim_corr` | 1.7B example-level `exl_corr` | 4B token-level `sim_corr` | 4B example-level `exl_corr` | 8B example-level `exl_corr` |
+|---|---|---|---|---|---|
+| matching win (top-1) | 0.825 (0.70) | **0.925 (0.82)** | 0.919 (0.85) | 0.931 (0.85) | 0.938 (0.88) |
+| raw pooled separability | 0.65 | 0.89 | 0.72 | 0.93 | 0.92 |
+| > broader / narrower / wrong pole | 0.79 / 0.66 / 0.71 | 0.82 / 0.61 / 0.89 | 0.79 / 0.74 / 0.84 | 0.71 / 0.66 / 0.89 | 0.71 / 0.79 / 0.95 |
 
-A 1.7B model asked one question per text does as well as a 4B model asked to label every token. For an
-API deployment this means the cheapest available model with logprobs is probably enough for `exl`.
+A 1.7B model asked one question per text does as well as a 4B model asked to label every token, and matching
+saturates from 4B on (8B: 0.938; `exl_auroc` 0.956). A bigger simulator does **not** fix the example-level
+weakness on over-broad labels (0.71 at 4B and 8B): it is structural (no token localization), which is why the
+token-level score stays in the recommended combination. For an API deployment the cheapest available model
+with logprobs is probably enough for `exl`.
 
 Reading: the example-level score is better at *which neuron is this label about* (matching, cross-neuron
 comparability: independent per-text ratings do not drift, so no null calibration is needed) and worse at

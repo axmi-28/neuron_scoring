@@ -82,3 +82,5 @@ Running log of the autonomous session (times MST).
 - **01:36** 1.7B example-level: matching exl_corr 0.925 (top-1 0.82; 1.7B token-level 0.825, 4B token-level 0.919),
   raw separability 0.89, sanity 0.82 / 0.61 / 0.89. The simple per-text question is robust to small simulators.
   All queued runs done.
+- **02:10** 8B example-level: matching 0.938 / 0.950 / 0.956 (saturated), sanity broader 0.71–0.79 (same as 4B) →
+  the exl broadness weakness is structural, not simulator size. Keeps token-level in the recommended combination.

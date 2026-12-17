@@ -90,6 +90,16 @@
 | top_vs_rest_auroc | 0.757 | [0.65, 0.86] | 0.53 | 0.673 | 0.852 | 38 |
 
 
+## results/matching_qwen3-8b-8bit_exl.jsonl  (40 items, K=4 distractor explanations each; top1 chance = 0.20)
+
+| metric | win rate (all) | 95% CI | top-1 | win (POSITIVE) | win (NEGATIVE) | n |
+|---|---|---|---|---|---|---|
+| sim_corr | 0.938 | [0.88, 0.99] | 0.88 | 0.913 | 0.969 | 40 |
+| exl_corr | 0.938 | [0.88, 0.99] | 0.88 | 0.913 | 0.969 | 40 |
+| exl_auprc | 0.950 | [0.89, 0.99] | 0.88 | 0.913 | 1.000 | 40 |
+| exl_auroc | 0.956 | [0.91, 0.99] | 0.88 | 0.924 | 1.000 | 40 |
+
+
 ## results/sanity_qwen3-1.7b.jsonl (38 explanations)
 
 Fraction of explanations where own label scores strictly higher than the variant (ties = 1/2). Paraphrase: mean |own − paraphrase| relative to |own − broader|.
@@ -164,6 +174,17 @@ Fraction of explanations where own label scores strictly higher than the variant
 | exl_corr | 0.71 | 0.66 | 0.89 | 0.81 |
 | exl_auprc | 0.79 | 0.74 | 0.89 | 0.68 |
 | exl_auroc | 0.71 | 0.74 | 0.87 | 0.81 |
+
+
+## results/sanity_qwen3-8b-8bit_exl.jsonl (38 explanations)
+
+Fraction of explanations where own label scores strictly higher than the variant (ties = 1/2). Paraphrase: mean |own − paraphrase| relative to |own − broader|.
+
+| metric | > broader | > narrower | > wrong pole | paraphrase gap / broad gap |
+|---|---|---|---|---|
+| exl_corr | 0.71 | 0.79 | 0.95 | 0.77 |
+| exl_auprc | 0.71 | 0.71 | 0.87 | 0.64 |
+| exl_auroc | 0.79 | 0.82 | 0.87 | 0.70 |
 
 
 ## logit_fit matching (output_qwen3-4b-it.jsonl)
