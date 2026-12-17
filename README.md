@@ -1,0 +1,68 @@
+# neuron_scoring
+
+Drafts for **scoring neuron explanations on Neuronpedia**: given ~10 explanations of the same MLP neuron
+from ~10 sources (neuron-lens, Model Mapper, Neuron Persona Library, Neuronpedia's own `np_*`, ...),
+sort them by a score that is cheap, honest about what each label claims, and validated.
+
+Everything here runs on public Neuronpedia data (neuron dashboards at `dashboards.neuronpedia.org/v2`
+and the `/api/feature` endpoint) with small open-weights models on a laptop (MLX). No API keys needed.
+
+## TL;DR
+
+1. **The current scorers mis-handle most neuron labels.** On 110 random Qwen3-8B neurons, 43% of
+   explanations describe the NEGATIVE pole and 57% describe STEERING effects, but the score route only
+   flips sign for `np_min-act-logits` and grades every label against the positive top activations. 55% of
+   neurons have no "near-zero" examples, so detection negatives are just 5 fixed decoy texts.
+   → `integration/webapp-pole-aspect.patch` (12 lines) fixes pole/aspect routing.
+2. **Proposed cheap scorer: pole-aware logprob simulation on stratified, held-out dashboard examples.**
+   One forward pass of a small open model per ~8 examples, no generation, no subject model. Metrics:
+   token-level correlation and AUPRC (they pass the too-broad/too-narrow sanity tests; balanced accuracy
+   and AUC don't).
+3. **For STEERING labels: `logit_fit`**, a one-forward-pass judge of whether the pole's promoted tokens
+   fit the label, reported against a null of other neurons' tokens.
+4. **Validated with meta-evaluations** that need no human labels: matching (own label vs. other neurons'
+   labels), sanity variants (broader / narrower / wrong pole / paraphrase), agreement with a
+   Goodfire-style KL-recovery reference, and contrastive generation run through the real subject model.
+
+See **[docs/RESULTS.md](docs/RESULTS.md)** for numbers, **[docs/DESIGN.md](docs/DESIGN.md)** for the audit and
+proposal, **[docs/LITERATURE.md](docs/LITERATURE.md)** for related work, **[docs/INTEGRATION.md](docs/INTEGRATION.md)**
+for how this would land in Neuronpedia, and **[docs/LOG.md](docs/LOG.md)** for the work log.
+
+## Layout
+
+```
+nscore/
+  data.py              Neuronpedia dashboards + explanations (cached), pole-oriented examples
+  examples.py          stratified, held-out scoring sets per pole
+  legacy.py            replica of Neuronpedia's current example selection + metric (for comparison)
+  llm.py               MLX backend: slot logprobs (no generation) + generation
+  metrics.py           correlation / AUPRC / AUROC / balanced accuracy
+  subject.py           read/overwrite one MLP neuron in the subject model (Qwen3-8B, MLX 8-bit)
+  scorers/
+    simulation.py      Tier 1: all-at-once logprob simulation (0-9 per token)
+    output.py          logit_fit for STEERING labels
+    contrastive.py     Tier 2: generate positives / near-misses, run the subject model
+    substitution.py    Tier 3: KL recovery (simulated activations patched in) with perfect-reader ceiling
+scripts/
+  build_dataset.py     sample neurons -> data/neurons.jsonl
+  run_matching.py      meta-eval: own vs. other neurons' labels (proposed vs. legacy protocol)
+  make_variants.py     broader / narrower / paraphrase variants of labels
+  run_sanity.py        meta-eval: sanity variants + wrong pole
+  run_output.py        meta-eval for logit_fit
+  analyze_matching.py  tables
+integration/           patch + reference endpoint for Neuronpedia
+results/               raw jsonl outputs of every run
+```
+
+## Running
+
+```bash
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python mlx mlx-lm numpy scipy scikit-learn pandas transformers huggingface_hub
+.venv/bin/python scripts/build_dataset.py --n 100
+.venv/bin/python scripts/run_matching.py --sim qwen3-4b-it --n-items 40 --k 4
+.venv/bin/python scripts/analyze_matching.py results/matching_qwen3-4b-it.jsonl
+```
+
+Models (`nscore/models.py`): simulator `Qwen3-1.7B` or `mlx-community/Qwen3-4B-Instruct-2507-4bit`;
+subject `mlx-community/Qwen3-8B-8bit` (reproduces dashboard activations, median window corr ≥ 0.975).
+On a GPU server the same code maps onto vLLM / HF with `prompt_logprobs`.

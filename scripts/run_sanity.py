@@ -1,0 +1,97 @@
+"""Meta-evaluation 2 ("sanity"): does a scorer penalize too-broad, too-narrow and wrong-pole labels,
+and keep paraphrases stable?
+
+For each explanation in data/variants.jsonl we score: own, broader, narrower, paraphrase (on the label's
+pole), and own on the OPPOSITE pole. Proposed protocol and legacy protocol share the simulator.
+
+usage: python scripts/run_sanity.py --sim qwen3-1.7b
+       python scripts/run_sanity.py --summarize results/sanity_qwen3-1.7b.jsonl
+"""
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from nscore.examples import scoring_set  # noqa: E402
+from nscore.legacy import legacy_metrics, legacy_set  # noqa: E402
+from nscore.metrics import sim_metrics  # noqa: E402
+from nscore.models import resolve  # noqa: E402
+from nscore.scorers.simulation import simulate  # noqa: E402
+from scripts.run_matching import cached_sim, items_from  # noqa: E402
+
+METRICS = ["sim_corr", "token_auprc", "ex_corr", "ex_auprc", "ex_auroc", "legacy_bacc", "legacy_auroc"]
+OPP = {"POSITIVE": "NEGATIVE", "NEGATIVE": "POSITIVE"}
+
+
+def score(model_path, sim, fs, text, it, pole, legacy_type):
+    exs = scoring_set("qwen3-8b", it["layer"], it["index"], pole)
+    key = {"sim": sim, "fs": fs, "text": text, "n": [it["layer"], it["index"], pole], "set": "v1"}
+    m = sim_metrics(cached_sim(key, lambda: simulate(text, exs, model_path, fewshot=bool(fs))))
+    if legacy_type is not None:
+        lex = legacy_set("qwen3-8b", it["layer"], it["index"], legacy_type)
+        lkey = {"sim": sim, "fs": fs, "text": text, "n": [it["layer"], it["index"], legacy_type == "np_min-act-logits"], "set": "legacy"}
+        m.update(legacy_metrics(cached_sim(lkey, lambda: simulate(text, lex, model_path, fewshot=bool(fs)))))
+    return m
+
+
+def run(args):
+    model_path = resolve(args.sim)
+    rows = [json.loads(l) for l in open(ROOT / "data" / "neurons.jsonl")]
+    by_id = {it["id"]: it for it in items_from(rows)}
+    variants = [json.loads(l) for l in open(ROOT / "data" / "variants.jsonl")]
+    out = ROOT / "results" / f"sanity_{args.sim}.jsonl"
+    f = out.open("w")
+    t0 = time.time()
+    for n, v in enumerate(variants):
+        it = by_id[v["id"]]
+        if it["pole"] == "BOTH":
+            continue
+        rec = {"id": v["id"], "pole": it["pole"], "type": it["type"], "text": v["text"]}
+        for kind in ("own", "broader", "narrower", "paraphrase"):
+            text = v["text"] if kind == "own" else v[kind]
+            rec[kind] = score(model_path, args.sim, args.fewshot, text, it, it["pole"], it["type"])
+        rec["wrong_pole"] = score(model_path, args.sim, args.fewshot, v["text"], it, OPP[it["pole"]], None)
+        f.write(json.dumps(rec) + "\n")
+        f.flush()
+        print(f"[{n + 1}/{len(variants)}] {time.time() - t0:.0f}s {v['text'][:50]}", file=sys.stderr)
+
+
+def summarize(path):
+    recs = [json.loads(l) for l in open(path)]
+    print(f"\n## {path} ({len(recs)} explanations)\n")
+    print("Fraction of explanations where own label scores strictly higher than the variant (ties = 1/2). Paraphrase: mean |own − paraphrase| relative to |own − broader|.\n")
+    print("| metric | > broader | > narrower | > wrong pole | paraphrase gap / broad gap |")
+    print("|---|---|---|---|---|")
+    for m in METRICS:
+        def frac(kind):
+            vals = [(r["own"].get(m), r[kind].get(m)) for r in recs if r[kind].get(m) is not None and r["own"].get(m) is not None]
+            vals = [(a, b) for a, b in vals if not (np.isnan(a) or np.isnan(b))]
+            if not vals:
+                return "–"
+            return f"{np.mean([1 if a > b else 0.5 if a == b else 0 for a, b in vals]):.2f}"
+
+        para = [abs(r["own"][m] - r["paraphrase"][m]) for r in recs if m in r["paraphrase"] and not np.isnan(r["paraphrase"][m]) and not np.isnan(r["own"][m])]
+        broad = [abs(r["own"][m] - r["broader"][m]) for r in recs if m in r["broader"] and not np.isnan(r["broader"][m]) and not np.isnan(r["own"][m])]
+        ratio = f"{np.mean(para) / np.mean(broad):.2f}" if para and broad and np.mean(broad) > 0 else "–"
+        wp = frac("wrong_pole") if not m.startswith("legacy") else "n/a (pole ignored)"
+        print(f"| {m} | {frac('broader')} | {frac('narrower')} | {wp} | {ratio} |")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sim", default="qwen3-1.7b")
+    ap.add_argument("--fewshot", type=int, default=1)
+    ap.add_argument("--summarize", nargs="*")
+    a = ap.parse_args()
+    if a.summarize:
+        for p in a.summarize:
+            summarize(p)
+    else:
+        run(a)
