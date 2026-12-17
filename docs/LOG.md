@@ -41,3 +41,11 @@ Running log of the autonomous session (times MST).
 - **22:00** Null calibration (`nscore/calibrate.py`): pooled own-vs-unrelated AUROC with one global threshold:
   raw 0.65 → per-neuron z vs 3 leave-one-out null labels 0.78–0.80. Raw scores are not comparable across
   neurons; a tiny per-neuron null fixes most of it.
+- **22:10** Cheap example-level simulation (`simulate_examples`): one digit per example, instruction prefix
+  KV-cached once, ~2.3k tokens / 8 s for 53 examples (vs ~9k tokens token-level). Spot check 4B: pandas
+  precise label corr 0.71 vs unrelated −0.07; wine 0.73 vs "food and drink" 0.21. Works with chat APIs that only
+  return top-20 logprobs of a *generated* token (OpenAI/Gemini), unlike the token-level version.
+- **22:12** Listwise judge (`nscore/scorers/listwise.py`): all labels of one neuron in one prompt, letter
+  logprobs, cyclic-shift debiased. Wine neuron: correct label 0.98 vs "food and drink" 0.015.
+- **22:15** Format ensembling (1.7B): z-mean of `unknown` sim_corr + `zero` token_auprc → matching win
+  0.887 (top-1 0.775) vs 0.825/0.850 alone. Two prompt formats make partly independent errors.
