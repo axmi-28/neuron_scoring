@@ -308,7 +308,8 @@ example's true peak. Works with chat APIs that only expose top-20 logprobs of a 
 A 1.7B model asked one question per text does as well as a 4B model asked to label every token, and matching
 saturates from 4B on (8B: 0.938; `exl_auroc` 0.956). A bigger simulator does **not** fix the example-level
 weakness on over-broad labels (0.71 at 4B and 8B): it is structural (no token localization), which is why the
-token-level score stays in the recommended combination. For an API deployment the cheapest available model
+token-level score stays in the recommended combination; but the combination needs a ≥4B token-level
+simulator: at 1.7B the z-mean (matching 0.912, sanity 0.71 / 0.63 / 0.92) is no better than `exl` alone. For an API deployment the cheapest available model
 with logprobs is probably enough for `exl`.
 
 Reading: the example-level score is better at *which neuron is this label about* (matching, cross-neuron
