@@ -80,9 +80,15 @@ dead flag); `scripts/demo_pipeline.py` shows the output on sample neurons.
 - `np_kl_recovery` (Tier 3, Goodfire-style): patch simulated activations into the subject model on
   held-out passages; fraction of zero-ablation KL restored, divided by the 10-level perfect-reader ceiling.
   Needs a custom inference route that overrides one neuron's activation with given per-token values.
+  Measured here with a 4B reader it is **not** a usable reference (own beats unrelated labels in only 60% of
+  pairs; the neuron, not the label, sets the number; RESULTS §5). Run it with a frontier-model reader on a
+  sample, to audit the cheap score, never per label.
 
 ## UI: "sort by best"
 
-Within a neuron, sort explanations by the null percentile of the aspect-appropriate score
-(ACTIVATION → `np_sim_logprob`, STEERING → `np_logit_fit`), and show the two aspects in separate columns
-rather than one mixed list; label each row with the pole it was scored on.
+Within a neuron, show four short lists: ACTIVATION × {positive pole, negative pole} and STEERING × {positive,
+negative} (each label scored on the pole it claims; BOTH on its better pole). Within a list, sort by the
+calibrated score `z` and draw labels in the same bootstrap tier as tied (no strict order between them). Grey
+out labels whose permutation p > 0.05 or whose z < 0 ("not distinguishable from a label of another neuron"),
+mark dead neurons, and optionally show the token-list baseline's score as a reference line.
+`results/pipeline_demo_both.md` is what this looks like for 8 sample neurons.
