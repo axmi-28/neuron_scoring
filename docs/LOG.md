@@ -62,3 +62,6 @@ Running log of the autonomous session (times MST).
   0.72 raw / 0.87 z): independent per-text ratings don't drift, so the absolute scale means the same on every
   neuron; null z slightly *hurts* it (0.88–0.90, noisy 3-label null std). Pending: does it pass the
   broader/narrower sanity tests? (it can't see *which token* fires).
+- **23:45** 4B sanity (token): token_auprc broad 0.89 / narrow 0.76 / wrong pole 0.92; legacy AUROC 0.53 / 0.62.
+  exl sanity: exl_auprc 0.79 / 0.74 / 0.89 — cheaper, better matching and absolute calibration, softer on
+  over-broad labels. z-mean token_auprc + exl_auprc 0.84 / 0.82 / 0.97.

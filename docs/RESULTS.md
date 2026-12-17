@@ -186,3 +186,30 @@ matching runs (`scripts/analyze_confidence.py`):
 
 UI suggestion: sort by score, but group labels whose pairwise confidence is < 0.9 into one tier ("tied"),
 which removes most mis-orderings at the cost of leaving about a quarter of pairs unordered.
+
+## 11. The cheapest variant: one rating per example (`exl`)
+
+`simulate_examples`: same stratified held-out examples, but the simulator gives one 0–9 rating per example
+("how strongly does the neuron fire anywhere in this text?"); the instruction + explanation prefix is
+KV-cached once and each example is a ~45-token suffix. Score = Pearson / AUPRC / AUROC of E[rating] vs. the
+example's true peak. Works with chat APIs that only expose top-20 logprobs of a generated token
+(`integration/sim_exl_openai.ts`).
+
+| Qwen3-4B, same examples | token-level (`sim_corr` / `token_auprc`) | example-level (`exl_corr` / `exl_auprc` / `exl_auroc`) |
+|---|---|---|
+| tokens processed per label | ~8.9k | ~2.3k (prefix once + 53 × ~45) |
+| wall time per label (M5 laptop) | ~9 s | ~2 s |
+| matching win (top-1) | 0.919 (0.85) / 0.887 (0.78) | 0.931 (0.85) / 0.944 (0.88) / **0.963 (0.93)** |
+| raw pooled separability (no calibration) | 0.72 / 0.71 | **0.93 / 0.91 / 0.94** |
+| bootstrap ≥0.9: pairs called / right | 0.76 / 0.975 | 0.84 / 0.970 |
+| sanity: > broader | 0.79 / **0.89** | 0.71 / 0.79 / 0.71 |
+| sanity: > narrower | 0.74 / 0.76 | 0.66 / 0.74 / 0.74 |
+| sanity: > wrong pole | 0.84 / **0.92** | 0.89 / 0.89 / 0.87 |
+| z-mean `token_auprc` + `exl_auprc`: broader / narrower / wrong pole | 0.84 / 0.82 / **0.97** | |
+
+Reading: the example-level score is better at *which neuron is this label about* (matching, cross-neuron
+comparability: independent per-text ratings do not drift, so no null calibration is needed) and worse at
+*is the label too broad* (it never has to say which token fires, so a broad topic label that covers the same
+texts is not penalized as much). Recommendation: `exl_auprc` as the default cheap score (and the only option on
+hosted APIs); add `token_auprc` where a self-hosted model is available and over-broad labels matter; their
+z-mean is the most balanced on the sanity tests.
