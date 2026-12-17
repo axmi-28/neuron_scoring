@@ -20,6 +20,14 @@ Raw rows are in `results/*.jsonl`.
 55% of neurons have no example where every token is below 1% of max |act|, so the detection/fuzz
 negatives for those neurons are only the 5 fixed decoy texts. Neurons are bipolar: median |min|/max = 0.96.
 
+**Dead neurons.** 4/110 neurons never open their gate on the dashboard corpus (`frac_gate_open = 0`; no
+top/bottom examples, only gate-closed "echo" examples with |act| ≤ 0.05). Two of the four still carry
+labels ("comparison and assignment operators in code", "punctuation and code delimiters"); their echo peaks are
+on `々` and ` actually`. These two are 2 of the 6 items where the 4B scorer ranked an unrelated label above the
+own one (both scores ≈ 0). A scorer should return "dead neuron" instead of a number:
+`nscore.data.neuron_status` does that, and `dashboard_examples(..., echo_fallback=True)` can still score a
+label against the echo examples if wanted.
+
 ## 1. Matching: own label vs. 4 labels of other neurons (40 labels)
 
 Same simulator for every row; "legacy" = Neuronpedia's current example selection (pole ignored, top-20

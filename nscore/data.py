@@ -115,11 +115,22 @@ def _decode(tok_ids: list[int], voc: list[str]) -> list[str]:
     return [voc[t] if 0 <= t < len(voc) else f"<{t}>" for t in tok_ids]
 
 
-def dashboard_examples(model: str, rec: dict, pole: str = "POSITIVE") -> dict[str, list[Example]]:
+def neuron_status(rec: dict) -> str:
+    """'ok', or 'dead' when the gate never opens on the dashboard corpus (no top/bottom examples, only
+    gate-closed "echo" examples with activations ~1e-3 of a live neuron). 4/110 random Qwen3-8B neurons are
+    dead and 2 of those 4 carry external labels; a scorer should flag them instead of ranking noise."""
+    if not rec.get("top") and not rec.get("bottom"):
+        return "dead"
+    return "ok"
+
+
+def dashboard_examples(model: str, rec: dict, pole: str = "POSITIVE", echo_fallback: bool = False) -> dict[str, list[Example]]:
     """Return examples grouped by origin, oriented so that the explained pole is positive.
 
     For pole NEGATIVE the activations are negated, so the neuron's "bottom" examples become the
     top of the distribution being explained and the high-quantile bands become the far tail.
+    echo_fallback: for dead neurons (see neuron_status) use the gate-closed echo_top/echo_bottom examples as
+    top/anti (marked meta["echo"]=True), so labels written from echo examples can still be checked.
     """
     voc = vocab(model)
     sign = -1.0 if pole == "NEGATIVE" else 1.0
@@ -136,8 +147,14 @@ def dashboard_examples(model: str, rec: dict, pole: str = "POSITIVE") -> dict[st
 
     out: dict[str, list[Example]] = {}
     top_key, bot_key = ("top", "bottom") if sign > 0 else ("bottom", "top")
-    out["top"] = [mk(e, "top") for e in rec[top_key]]
-    out["anti"] = [mk(e, "anti") for e in rec[bot_key]]  # opposite pole: should NOT match the label
+    tops, bots = rec[top_key], rec[bot_key]
+    if echo_fallback and not tops and not bots:
+        tops, bots = rec.get("echo_" + top_key, []), rec.get("echo_" + bot_key, [])
+    out["top"] = [mk(e, "top") for e in tops]
+    out["anti"] = [mk(e, "anti") for e in bots]  # opposite pole: should NOT match the label
+    if tops is not rec[top_key]:
+        for e in out["top"] + out["anti"]:
+            e.meta["echo"] = True
     for b in rec["bands"]:
         lo_q, hi_q = (b["q_lo"], b["q_hi"]) if sign > 0 else (1 - b["q_hi"], 1 - b["q_lo"])
         name = f"band:{lo_q:g}-{hi_q:g}"
