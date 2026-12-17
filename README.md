@@ -20,7 +20,9 @@ and the `/api/feature` endpoint) with small open-weights models on a laptop (MLX
      top-20 logprobs): picks a neuron's own label over 4 labels of other neurons 94% of the time, and its raw
      score is comparable across neurons;
    - *token-level* (`token_auprc`, needs prompt logprobs): best at penalizing over-broad labels (0.89);
-   - their z-mean: matching 0.96 (top-1 0.93), broader / narrower / wrong pole 0.84 / 0.82 / 0.97.
+   - their z-mean: matching 0.96 (top-1 0.93), broader / narrower / wrong pole 0.84 / 0.82 / 0.97;
+   - the example-level format holds up with a 1.7B simulator (matching 0.925, vs. 0.825 token-level), so the
+     cheapest model that exposes logprobs is likely enough.
    Neuronpedia's current example selection with the same simulator: matching 0.81, NEGATIVE-pole labels 0.70,
    over-broad labels at chance (0.53). The two simulators have opposite biases (token-level can't beat a bare
    token list; example-level is softer on keyword stuffing), hence the ensemble.
@@ -93,6 +95,17 @@ Models (`nscore/models.py`): simulator `Qwen3-1.7B` or `mlx-community/Qwen3-4B-I
 subject `mlx-community/Qwen3-8B-8bit` (reproduces dashboard activations, median window corr ≥ 0.975).
 On a GPU server the same code maps onto vLLM / HF with `prompt_logprobs`; the example-level scorer also runs
 on any OpenAI-compatible API (`integration/sim_exl_openai.ts`).
+
+## Next steps
+
+1. Run `exl` with a hosted frontier model on a few thousand labels (cost is ~53 one-token requests per label
+   with a cached prefix) and check that the protocol comparisons hold at that scale.
+2. A small human check: 100–200 pairwise "which label is better for this neuron" judgments, to validate the
+   meta-evaluations themselves.
+3. Gate ranking on neuron interpretability (Paulo & Belrose 2025 intruder detection, our permutation p, dead flag).
+4. KL recovery with a frontier reader on a sample, as an offline audit of the cheap score.
+5. Close the loop: generate candidate labels with a stronger explainer and keep the best by the cheap score
+   (no Goodhart collapse at n = 12, RESULTS §14).
 
 ## Limitations
 
