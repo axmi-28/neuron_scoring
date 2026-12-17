@@ -95,3 +95,17 @@ def sim_metrics(sim) -> dict:
         "seconds": sim.seconds,
     }
     return out
+
+
+def paired_bootstrap(sim_a, sim_b, n_boot: int = 500, seed: int = 0) -> float:
+    """P(label A's sim_corr > label B's) under resampling of examples, for two labels simulated on the SAME
+    examples. No extra LLM calls. Use it to show near-ties as ties when sorting a neuron's labels."""
+    rng = np.random.default_rng(seed)
+    n = len(sim_a.true)
+    ea, eb, tr = sim_a.expected, sim_b.expected, [np.clip(t, 0, None) for t in sim_a.true]
+    wins = 0
+    for _ in range(n_boot):
+        idx = rng.integers(0, n, n)
+        t = np.concatenate([tr[i] for i in idx])
+        wins += pearson(np.concatenate([ea[i] for i in idx]), t) > pearson(np.concatenate([eb[i] for i in idx]), t)
+    return wins / n_boot

@@ -153,3 +153,19 @@ Alternatives (`simulate(..., placeholder=...)`):
 `zero` is good for *detection* (token_auprc) but bad for *magnitude* (sim_corr), as expected from the 0-prior.
 Two cheap passes in different formats beat one expensive careful pass; the ensemble is the best 1.7B
 configuration. 4B: see §1 once its runs land.
+
+## 10. Ties: when is "A ranks above B" trustworthy?
+
+Two labels of the same neuron are simulated on the same examples, so a **paired bootstrap over examples**
+(`nscore.metrics.paired_bootstrap`, no extra LLM calls) gives P(A > B). On all (own, unrelated) pairs of the
+matching runs (`scripts/analyze_confidence.py`):
+
+| bootstrap confidence | 4B: pairs called | 4B: own first among called | 1.7B: pairs called | 1.7B: own first |
+|---|---|---|---|---|
+| any (plain sort) | 1.00 | 0.904 | 1.00 | 0.814 |
+| ≥ 0.80 | 0.89 | 0.935 | 0.79 | 0.871 |
+| ≥ 0.90 | 0.76 | **0.975** | 0.69 | 0.917 |
+| ≥ 0.95 | 0.69 | 0.972 | 0.58 | 0.923 |
+
+UI suggestion: sort by score, but group labels whose pairwise confidence is < 0.9 into one tier ("tied"),
+which removes most mis-orderings at the cost of leaving about a quarter of pairs unordered.
