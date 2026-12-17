@@ -88,3 +88,5 @@ Running log of the autonomous session (times MST).
   than at 4B). End of the run; all results committed.
 - **02:26** Replication (seed 1, 28/40 new labels): exl_auprc matching 0.875 (vs 0.944), exl_auroc 0.922 (vs 0.963).
   Ordering replicates; absolute numbers ±0.07–0.08. Added RESULTS §16 and caveat in README.
+- **02:46** Token-level on sample 2: sim_corr 0.869, token_auprc 0.787, z-mean with exl_auprc 0.894 → protocol ordering
+  replicates on a second sample. Stopping here.

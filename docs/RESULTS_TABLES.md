@@ -77,6 +77,16 @@
 | exl_auroc | 0.963 | [0.91, 1.00] | 0.93 | 0.935 | 1.000 | 40 |
 
 
+## results/matching_qwen3-4b-it_exl_seed1.jsonl  (40 items, K=4 distractor explanations each; top1 chance = 0.20)
+
+| metric | win rate (all) | 95% CI | top-1 | win (POSITIVE) | win (NEGATIVE) | n |
+|---|---|---|---|---|---|---|
+| sim_corr | 0.850 | [0.76, 0.93] | 0.72 | 0.815 | 0.917 | 40 |
+| exl_corr | 0.850 | [0.75, 0.93] | 0.72 | 0.815 | 0.917 | 40 |
+| exl_auprc | 0.875 | [0.79, 0.95] | 0.75 | 0.833 | 0.958 | 40 |
+| exl_auroc | 0.922 | [0.85, 0.97] | 0.82 | 0.884 | 1.000 | 40 |
+
+
 ## results/matching_qwen3-4b-it_ph-zero.jsonl  (40 items, K=4 distractor explanations each; top1 chance = 0.20)
 
 | metric | win rate (all) | 95% CI | top-1 | win (POSITIVE) | win (NEGATIVE) | n |
@@ -88,6 +98,19 @@
 | ex_auprc | 0.881 | [0.79, 0.94] | 0.72 | 0.848 | 0.922 | 40 |
 | ex_auroc | 0.869 | [0.79, 0.93] | 0.65 | 0.815 | 0.938 | 40 |
 | top_vs_rest_auroc | 0.757 | [0.65, 0.86] | 0.53 | 0.673 | 0.852 | 38 |
+
+
+## results/matching_qwen3-4b-it_seed1.jsonl  (40 items, K=4 distractor explanations each; top1 chance = 0.20)
+
+| metric | win rate (all) | 95% CI | top-1 | win (POSITIVE) | win (NEGATIVE) | n |
+|---|---|---|---|---|---|---|
+| sim_corr | 0.869 | [0.78, 0.95] | 0.80 | 0.907 | 0.771 | 40 |
+| sim_corr_top | 0.865 | [0.78, 0.95] | 0.77 | 0.913 | 0.750 | 39 |
+| token_auprc | 0.787 | [0.67, 0.90] | 0.68 | 0.824 | 0.688 | 40 |
+| ex_corr | 0.781 | [0.68, 0.88] | 0.60 | 0.741 | 0.854 | 40 |
+| ex_auprc | 0.819 | [0.73, 0.91] | 0.65 | 0.778 | 0.896 | 40 |
+| ex_auroc | 0.809 | [0.72, 0.90] | 0.62 | 0.764 | 0.896 | 40 |
+| top_vs_rest_auroc | 0.679 | [0.56, 0.79] | 0.44 | 0.663 | 0.771 | 39 |
 
 
 ## results/matching_qwen3-8b-8bit_exl.jsonl  (40 items, K=4 distractor explanations each; top1 chance = 0.20)
@@ -225,12 +248,12 @@ Within-item Spearman with kl_lift (mean over items; n = items with >= 4 labels s
 | metric | mean ρ | n |
 |---|---|---|
 | sim_corr | 0.187 | 15 |
-| token_auprc | 0.200 | 15 |
-| ex_corr | -0.020 | 15 |
-| ex_auprc | 0.140 | 15 |
-| ex_auroc | -0.018 | 15 |
+| token_auprc | 0.193 | 15 |
+| ex_corr | 0.000 | 15 |
+| ex_auprc | 0.133 | 15 |
+| ex_auroc | -0.019 | 15 |
 | exl_corr | 0.227 | 15 |
-| exl_auprc | 0.187 | 15 |
+| exl_auprc | 0.207 | 15 |
 | exl_auroc | 0.113 | 15 |
 
 Within-item Spearman with kl_recovery (mean over items; n = items with >= 4 labels scored):
@@ -238,26 +261,26 @@ Within-item Spearman with kl_recovery (mean over items; n = items with >= 4 labe
 | metric | mean ρ | n |
 |---|---|---|
 | sim_corr | 0.187 | 15 |
-| token_auprc | 0.200 | 15 |
-| ex_corr | -0.020 | 15 |
-| ex_auprc | 0.140 | 15 |
-| ex_auroc | -0.018 | 15 |
+| token_auprc | 0.193 | 15 |
+| ex_corr | 0.000 | 15 |
+| ex_auprc | 0.133 | 15 |
+| ex_auroc | -0.019 | 15 |
 | exl_corr | 0.227 | 15 |
-| exl_auprc | 0.187 | 15 |
+| exl_auprc | 0.207 | 15 |
 | exl_auroc | 0.113 | 15 |
 
 Pairwise agreement: fraction of label pairs (within item, |Δ KL lift| > 0.05) ordered the same way as KL lift:
 
 | metric | agreement | pairs |
 |---|---|---|
-| sim_corr | 0.585 | 65 |
-| token_auprc | 0.662 | 65 |
-| ex_corr | 0.523 | 65 |
-| ex_auprc | 0.615 | 65 |
-| ex_auroc | 0.547 | 64 |
-| exl_corr | 0.708 | 65 |
-| exl_auprc | 0.646 | 65 |
-| exl_auroc | 0.600 | 65 |
+| sim_corr | 0.594 | 69 |
+| token_auprc | 0.652 | 69 |
+| ex_corr | 0.551 | 69 |
+| ex_auprc | 0.623 | 69 |
+| ex_auroc | 0.559 | 68 |
+| exl_corr | 0.725 | 69 |
+| exl_auprc | 0.667 | 69 |
+| exl_auroc | 0.623 | 69 |
 
 | kind | KL lift | KL recovery | sim_corr | exl_auroc |
 |---|---|---|---|---|
@@ -266,7 +289,7 @@ Pairwise agreement: fraction of label pairs (within item, |Δ KL lift| > 0.05) o
 | broader | 0.037 | 0.309 | 0.121 | 0.764 |
 | narrower | 0.078 | 0.321 | 0.121 | 0.781 |
 | other1 | 0.040 | 0.307 | 0.074 | 0.357 |
-| other2 | 0.032 | 0.302 | 0.071 | nan |
+| other2 | 0.032 | 0.302 | 0.071 | 0.492 |
 
 
 ## results/listwise_qwen3-4b-it.jsonl

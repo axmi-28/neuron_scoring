@@ -411,7 +411,11 @@ distractors, same 4B simulator:
 | `exl_auprc` win (top-1) | 0.944 (0.88) | 0.875 (0.75) |
 | `exl_auroc` win (top-1) | 0.963 (0.93) | 0.922 (0.82) |
 | raw pooled separability (`exl_auprc`) | 0.91 | 0.87 |
+| token-level `sim_corr` win (top-1) | 0.919 (0.85) | 0.869 (0.80) |
+| token-level `token_auprc` win (top-1) | 0.887 (0.78) | 0.787 (0.68) |
+| z-mean `token_auprc` + `exl_auprc` win (top-1) | 0.956 (0.93) | 0.894 (0.80) |
 
-The ordering of metrics replicates (`exl_auroc` > `exl_auprc` > `exl_corr`; NEGATIVE-pole labels ≥ 0.92), but
+The ordering replicates (z-mean ≥ example-level ≥ `sim_corr` > `token_auprc`; within example-level `exl_auroc` >
+`exl_auprc` > `exl_corr`), but
 absolute numbers move by up to 0.08 between samples of 40: read every number in this document as ±0.07, and
 compare protocols only on the same sample (as all tables above do).
