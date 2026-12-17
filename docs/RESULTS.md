@@ -108,12 +108,15 @@ Test: pool all (own, unrelated) pairs and ask how well **one global threshold** 
 unrelated ones (pooled AUROC). Calibrate each label's score against a per-neuron null made of other
 neurons' labels scored on this neuron (3 nulls, leave-one-out so a label is never in its own null):
 
-| 1.7B simulator | raw | z vs. null | percentile vs. null |
+| simulator / metric | raw | z vs. null | percentile vs. null |
 |---|---|---|---|
-| `sim_corr` (`unknown` format) | 0.650 | **0.786** | 0.731 |
-| `token_auprc` (`unknown` format) | 0.647 | **0.803** | 0.744 |
-| `token_auprc` (`zero` format) | 0.643 | **0.822** | 0.756 |
-| `sim_corr` (`self` format) | 0.661 | **0.829** | 0.769 |
+| 1.7B `sim_corr` (`unknown` format) | 0.650 | **0.786** | 0.731 |
+| 1.7B `token_auprc` (`unknown` format) | 0.647 | **0.803** | 0.744 |
+| 1.7B `token_auprc` (`zero` format) | 0.643 | **0.822** | 0.756 |
+| 1.7B `sim_corr` (`self` format) | 0.661 | **0.829** | 0.769 |
+| **4B** `sim_corr` | 0.716 | **0.871** | 0.806 |
+| **4B** `token_auprc` | 0.709 | **0.871** | 0.806 |
+| 4B legacy protocol (AUROC) | 0.717 | 0.752 | 0.732 |
 
 (`scripts/analyze_calibration.py`.) Within-neuron ranking is unchanged by calibration (it is monotone per neuron), but pooled separability goes
 from 0.65 to ~0.80. Cost: 3 extra simulations per neuron, *shared by all labels of that neuron* and cacheable
