@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scored neuron label mockups</title>
+<meta name="claude:search" content="Mockup of neuron dashboards for eight Qwen3-8B MLP neurons: highlighted top and bottom activating text, promoted tokens, and every label as currently listed, beside the same labels scored by a proposed pipeline. Labels are grouped by input vs. steering and by positive vs. negative pole, ranked with tie tiers, and shown with a held-out predicted-versus-true breakdown. Resembles an interpretability feature dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff6f3,#261c18);--ink:light-dark(#1a1817,#f3e9e4);--mute:light-dark(#6b5f5a,#b8a9a2);--line:light-dark(#efc9bf,#3a2b25);--pos:#0d7680;--neg:#990f3d;--posl:light-dark(#0d7680,#4fc3cc);--negl:light-dark(#990f3d,#ff7aa0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0 0 10px}
+h2{font-size:20px;font-weight:800;margin:0 0 6px;line-height:1.2}
+h3{font-size:16px;font-weight:600;margin:18px 0 6px}
+p{margin:0 0 8px;max-width:72ch}
+.lede{color:var(--mute);font-size:16px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+nav button{font:600 15px "Libre Franklin",sans-serif;min-height:44px;padding:8px 14px;border-radius:22px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+nav button:focus-visible,button:focus-visible{outline:3px solid var(--posl);outline-offset:2px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border-radius:14px;padding:clamp(14px,2vw,22px)}
+.kicker{font-size:14px;color:var(--mute);margin-bottom:8px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-bottom:6px}
+.stats b{color:var(--ink);font-weight:600}
+.ex{font-size:14px;line-height:1.9;padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.ex .v{float:right;font-weight:600;font-size:13px;margin-left:8px}
+.tk{border-radius:3px;padding:1px 0;white-space:pre-wrap}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:13px;padding:2px 8px;border-radius:12px;border:1px solid var(--line);white-space:pre}
+.chip.p{border-color:var(--posl);color:var(--posl)}.chip.n{border-color:var(--negl);color:var(--negl)}
+.old li{padding:8px 0;border-top:1px solid var(--line);list-style:none}
+.old{padding:0;margin:0}
+.src{font-size:13px;color:var(--mute)}
+.grp{margin-top:16px}
+.grp h3{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(90px,30%);gap:10px;padding:9px 0;border-top:1px solid var(--line);align-items:start}
+.rk{font-weight:800;font-size:20px;line-height:1.1}
+.rk small{display:block;font-size:13px;font-weight:500;color:var(--mute)}
+.bar{height:10px;border-radius:5px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px}
+.num{font-size:13px;color:var(--mute);margin-top:3px}
+.num b{color:var(--ink);font-size:15px}
+.flag{font-size:13px;font-weight:600;color:var(--negl)}
+.dead{background:var(--neg);color:#fff;border-radius:12px;padding:18px;font-size:17px}
+.bd{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:4px 12px;font-size:13px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
+.pair{display:grid;gap:3px}
+.pair div{height:8px;border-radius:4px}
+.legend{font-size:13px;color:var(--mute);display:flex;gap:14px;flex-wrap:wrap;margin:4px 0}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.sw{width:18px;height:8px;border-radius:4px;display:inline-block}
+svg text{font:12px "Libre Franklin",sans-serif;fill:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+footer{font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap">
+<h1>The same neuron labels, scored by pole and sorted with ties</h1>
+<p class="lede">Eight Qwen3-8B MLP neurons. Left: the public dashboard evidence and every label as the API lists it today. Right: the same labels scored by the proposed pipeline — input labels by held-out simulation, steering labels by promoted-token fit — each against three labels written for other neurons.</p>
+<nav id="tabs" aria-label="Neurons"></nav>
+</div>
+</header>
+<main class="band" style="padding-top:0">
+<div class="wrap" id="view"><p id="loading">Loading data…</p></div>
+</main>
+<footer class="band" style="padding-top:0">
+<div class="wrap">
+<p>Activations and labels: public Neuronpedia dashboards and <code>/api/feature</code> for qwen3-8b. Scores: 4-bit Qwen3-4B simulator / judge (<code>nscore/pipeline.py</code>, mode “both”). Rank = tier: labels sharing a number are statistically tied (paired bootstrap &lt; 0.9). Mockup only; not a Neuronpedia page.</p>
+</div>
+</footer>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tokShow=t=>t.replace(/\n/g,'↵');
+const view=document.getElementById('view'),tabs=document.getElementById('tabs');
+let data=[];
+
+function tokens(ex,st){
+  const pm=Math.max(st.max||1e-6,1e-6),nm=Math.max(-(st.min||0),1e-6);
+  return ex.t.map((t,i)=>{const a=ex.a[i];const al=a>0?Math.min(a/pm,1):Math.min(-a/nm,1);
+    const c=a>0?'13,118,128':'153,15,61';
+    const fg=al>0.55?'color:#fff;':'';
+    return `<span class="tk" style="background:rgba(${c},${(al*0.95).toFixed(2)});${fg}" title="${a}">${esc(tokShow(t))}</span>`}).join('');
+}
+function exList(list,st,cls){
+  if(!list.length) return '<p class="src">No examples.</p>';
+  return list.map(e=>`<div class="ex"><span class="v" style="color:var(--${cls}l)">${e.max.toFixed(1)}</span>${tokens(e,st)}</div>`).join('');
+}
+const poleWord=p=>p==='POSITIVE'?'positive':p==='NEGATIVE'?'negative':p==='BOTH'?'both':'—';
+const aspWord=a=>a==='STEERING'?'steering':a==='ACTIVATION'?'input':'—';
+
+function oldList(n){
+  return `<ul class="old">${n.explanations.map(e=>`<li>${esc(e.description)}<div class="src">${esc(e.source)} · pole ${poleWord(e.pole)} · aspect ${aspWord(e.aspect)}${e.confidence!=null?` · source confidence ${e.confidence}`:''}</div></li>`).join('')}</ul>`;
+}
+
+function group(rows,aspect,pole){
+  const g=rows.filter(r=>r.aspect===aspect&&r.pole===pole&&r.status==='ok');
+  if(!g.length) return '';
+  const col=pole==='POSITIVE'?'pos':'neg';
+  const counts={};g.forEach(r=>counts[r.tier]=(counts[r.tier]||0)+1);
+  const title=`${aspect==='ACTIVATION'?'What makes it fire':'What it does when steered'} · ${poleWord(pole)} pole`;
+  const body=g.map(r=>{
+    const z=r.z??0,w=Math.max(0,Math.min(z/20,1))*100;
+    const m=r.metrics,mt=aspect==='ACTIVATION'?`token AUPRC ${m.token_auprc} · example AUPRC ${m.exl_auprc}`:`P(fits promoted tokens) ${m.logit_fit}`;
+    const weak=z<=0||r.pct<0.67;
+    return `<div class="row"><div class="rk">${r.tier+1}${counts[r.tier]>1?'<small>tied</small>':''}</div>
+      <div>${esc(r.description)}<div class="src">${esc(r.source)}</div>${weak?'<div class="flag">Not clearly better than unrelated labels</div>':''}</div>
+      <div><div class="num"><b>${z.toFixed(1)}</b> z vs. unrelated</div><div class="bar"><i style="width:${w}%;background:var(--${col})"></i></div><div class="num">${mt}</div></div></div>`}).join('');
+  return `<div class="grp"><h3><span class="dot" style="background:var(--${col})"></span>${title}</h3>${body}</div>`;
+}
+
+function breakdown(b,pole){
+  if(!b) return '';
+  const col=pole==='POSITIVE'?'pos':'neg';
+  const pk=e=>e.a.indexOf(Math.max(...e.a));
+  const rows=b.examples.map(e=>`<div class="bd"><div style="overflow-wrap:anywhere">${e.t.map((t,i)=>i===pk(e)?`<b>${esc(tokShow(t))}</b>`:esc(tokShow(t))).join('')}<div class="src">${e.src==='top'?'held-out top example':e.src==='band'?'quantile band':'opposite pole'}</div></div>
+    <div class="pair"><div style="width:${e.true/9*100}%;background:var(--${col})" title="true ${e.true}"></div><div style="width:${e.pred/9*100}%;background:var(--ink);opacity:.55" title="predicted ${e.pred}"></div></div></div>`).join('');
+  return `<h3>Held-out check for the top ${poleWord(pole)} input label</h3>
+  <p class="src">“${esc(b.label)}” — the simulator rates each held-out text 0–9 from the label alone; it never saw these examples.</p>
+  <div class="legend"><span><i class="sw" style="background:var(--${col})"></i>true firing (0–9)</span><span><i class="sw" style="background:var(--ink);opacity:.55"></i>predicted from the label</span></div>
+  <svg class="sc" data-pole="${pole}" width="100%" height="190" role="img" aria-label="Predicted versus true rating for all held-out examples"></svg>
+  ${rows}`;
+}
+
+function drawScatters(n){
+  document.querySelectorAll('svg.sc').forEach(svg=>{
+    const pts=n.breakdown[svg.dataset.pole].all,W=svg.clientWidth||300,H=190,p=30;
+    const col=svg.dataset.pole==='POSITIVE'?'var(--pos)':'var(--neg)';
+    const x=v=>p+v/9*(W-p-10),y=v=>H-p+ -(v/9*(H-p-10));
+    let s=`<line x1="${p}" y1="${H-p}" x2="${W-10}" y2="${H-p}" stroke="var(--line)"/><line x1="${p}" y1="10" x2="${p}" y2="${H-p}" stroke="var(--line)"/>`;
+    s+=`<text x="${W-10}" y="${H-8}" text-anchor="end">true firing →</text><text x="${p+4}" y="20">predicted ↑</text>`;
+    s+=pts.map(q=>`<circle cx="${x(q.true)}" cy="${y(q.pred)}" r="4" fill="${col}" fill-opacity="${q.src==='anti'?0.35:0.8}"/>`).join('');
+    svg.innerHTML=s;
+  });
+}
+
+function render(i){
+  const n=data[i];
+  [...tabs.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+  const st=n.stats,dead=n.status==='dead';
+  const left=`<section class="panel"><div class="kicker">Today</div><h2>Layer ${n.layer} · neuron ${n.index}</h2>
+    <div class="stats"><span>max <b>${st.max?.toFixed(2)}</b></span><span>min <b>${st.min?.toFixed(2)}</b></span><span>gate open on <b>${((st.frac_gate_open||0)*100).toFixed(1)}%</b> of tokens</span></div>
+    ${dead?'<p class="flag">The gate never opens on the dashboard corpus: no top or bottom examples exist.</p>':`
+    <h3 style="color:var(--posl)">Top activations (positive pole)</h3>${exList(n.top,st,'pos')}
+    <h3 style="color:var(--negl)">Bottom activations (negative pole)</h3>${exList(n.bottom,st,'neg')}`}
+    <h3>Promoted tokens</h3><div class="chips">${n.logits.pos.map(t=>`<span class="chip p">${esc(tokShow(t))}</span>`).join('')}</div>
+    <h3>Suppressed tokens</h3><div class="chips">${n.logits.neg.map(t=>`<span class="chip n">${esc(tokShow(t))}</span>`).join('')}</div>
+    <h3>Labels as listed (${n.explanations.length})</h3>${oldList(n)}</section>`;
+  let right;
+  if(dead){
+    right=`<section class="panel"><div class="kicker">Proposed</div><div class="dead"><b>Dead neuron.</b> Never fires on the dashboard corpus, so no label can be checked. The ${n.ours.length===1?'label':n.ours.length+' labels'} on the left would be shown greyed out instead of ranked.</div></section>`;
+  }else{
+    const r=n.ours;
+    right=`<section class="panel"><div class="kicker">Proposed</div><h2>Ranked per pole, scored against labels of other neurons</h2>
+      ${group(r,'ACTIVATION','POSITIVE')}${group(r,'ACTIVATION','NEGATIVE')}${group(r,'STEERING','POSITIVE')}${group(r,'STEERING','NEGATIVE')}
+      ${breakdown(n.breakdown.POSITIVE,'POSITIVE')}${breakdown(n.breakdown.NEGATIVE,'NEGATIVE')}
+      <p class="note">z: how far the label's score sits above three labels written for other neurons, scored on this neuron (${n.nulls.map(t=>'“'+esc(t)+'”').join(', ')}). Bars are capped at z = 20.</p></section>`;
+  }
+  view.innerHTML=`<div class="cols">${left}${right}</div>`;
+  if(!dead) requestAnimationFrame(()=>drawScatters(n));
+  const h='n-'+n.layer+'-'+n.index;if(location.hash!=='#'+h) history.replaceState(null,'','#'+h);
+}
+
+fetch('data.json').then(r=>r.json()).then(d=>{
+  data=d;
+  tabs.innerHTML=d.map((n,i)=>`<button type="button" id="t${i}" aria-pressed="false">L${n.layer} · ${n.index}${n.status==='dead'?' (dead)':''}</button>`).join('');
+  [...tabs.children].forEach((b,i)=>b.addEventListener('click',()=>render(i)));
+  const pick=()=>{const m=location.hash.match(/^#n-(\d+)-(\d+)$/);const i=m?d.findIndex(n=>n.layer==m[1]&&n.index==m[2]):0;render(i<0?0:i)};
+  addEventListener('hashchange',pick);pick();
+  const ro=new ResizeObserver(()=>{const i=[...tabs.children].findIndex(b=>b.getAttribute('aria-pressed')==='true');if(i>=0&&data[i].status!=='dead')drawScatters(data[i])});ro.observe(view);
+}).catch(e=>{document.getElementById('loading').textContent='Could not load data.json ('+e.message+').'});
+}
+</script>
+</body>
+</html>
