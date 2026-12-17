@@ -100,12 +100,35 @@ neurons' labels scored on this neuron (3 nulls, leave-one-out so a label is neve
 
 | 1.7B simulator | raw | z vs. null | percentile vs. null |
 |---|---|---|---|
-| `sim_corr` (`unknown` format) | 0.650 | **0.778** | 0.731 |
-| `token_auprc` (`unknown` format) | 0.647 | **0.798** | 0.744 |
-| `token_auprc` (`zero` format) | 0.643 | **0.801** | 0.756 |
+| `sim_corr` (`unknown` format) | 0.650 | **0.786** | 0.731 |
+| `token_auprc` (`unknown` format) | 0.647 | **0.803** | 0.744 |
+| `token_auprc` (`zero` format) | 0.643 | **0.822** | 0.756 |
+| `sim_corr` (`self` format) | 0.661 | **0.829** | 0.769 |
 
-Within-neuron ranking is unchanged by calibration (it is monotone per neuron), but pooled separability goes
+(`scripts/analyze_calibration.py`.) Within-neuron ranking is unchanged by calibration (it is monotone per neuron), but pooled separability goes
 from 0.65 to ~0.80. Cost: 3 extra simulations per neuron, *shared by all labels of that neuron* and cacheable
 (null labels are fixed, label-independent). `nscore/calibrate.py` has `NullTable` (global percentile table) and
 `per_neuron_percentile`. Recommendation: store `score_raw` and `score_z` and display `z` (or its percentile
 against a global null table) when comparing across neurons.
+
+## 9. Simulator prompt format (what fills the not-yet-predicted rows)
+
+The Bills et al. all-at-once format puts the text with an `unknown` placeholder in every row and reads the
+digit distribution at each row. Small models put only ~1% (1.7B) / ~5% (4B) of their probability on digits
+there and the renormalized level drifts by chunk (E[level] ≈ 3–8 on irrelevant text), which adds noise.
+Alternatives (`simulate(..., placeholder=...)`):
+- `zero`: earlier rows are teacher-forced to `0`, so each row is read after a run of zeros (mass ≈ 1.0, but a
+  prior toward 0 that compresses the low levels);
+- `self`: two passes; the second fills the rows with the first pass's argmax levels (closest to real
+  autoregressive simulation, 2× cost).
+
+| 1.7B simulator, matching (40 labels × 4 unrelated) | `sim_corr` win | top-1 | `token_auprc` win | split-half → full reliability |
+|---|---|---|---|---|
+| `unknown` (Bills / Neuronpedia OAI) | 0.825 | 0.70 | 0.825 | 0.48 → 0.65 |
+| `zero` | 0.719 | 0.53 | **0.850** | 0.29 → 0.45 |
+| `self` (2 passes) | **0.850** | **0.78** | 0.831 | 0.43 → 0.61 |
+| z-mean of `unknown` sim_corr + `zero` token_auprc | **0.887** | **0.78** | | |
+
+`zero` is good for *detection* (token_auprc) but bad for *magnitude* (sim_corr), as expected from the 0-prior.
+Two cheap passes in different formats beat one expensive careful pass; the ensemble is the best 1.7B
+configuration. 4B: see §1 once its runs land.
