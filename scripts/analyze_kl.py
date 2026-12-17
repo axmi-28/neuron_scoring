@@ -38,13 +38,15 @@ def main(path, sim):
     for r in rows:
         items[r["item"]].append(r)
     print(f"## {path}: {len(items)} items, {len(rows)} labels\n")
+    # same label subset for every metric: only labels that have every metric (so token vs exl is a fair comparison)
+    common = {k: [r for r in rs if all(r.get(m) is not None for m in TOKEN + EXL)] for k, rs in items.items()}
     for target in ["kl_lift", "kl_recovery"]:
         print(f"Within-item Spearman with {target} (mean over items; n = items with >= 4 labels scored):\n")
         print("| metric | mean ρ | n |")
         print("|---|---|---|")
         for m in TOKEN + EXL:
             rhos = []
-            for rs in items.values():
+            for rs in common.values():
                 pts = [(r.get(m), r.get(target)) for r in rs if r.get(m) is not None and r.get(target) is not None]
                 pts = [(a, b) for a, b in pts if not (np.isnan(a) or np.isnan(b))]
                 if len(pts) >= 4 and len({a for a, _ in pts}) > 1 and len({b for _, b in pts}) > 1:
@@ -52,6 +54,21 @@ def main(path, sim):
             if rhos:
                 print(f"| {m} | {np.mean(rhos):.3f} | {len(rhos)} |")
         print()
+    print("Pairwise agreement: fraction of label pairs (within item, |Δ KL lift| > 0.05) ordered the same way as KL lift:\n")
+    print("| metric | agreement | pairs |")
+    print("|---|---|---|")
+    for m in TOKEN + EXL:
+        agree = []
+        for rs in common.values():
+            for a in range(len(rs)):
+                for b in range(a + 1, len(rs)):
+                    dk = rs[a]["kl_lift"] - rs[b]["kl_lift"]
+                    dm = rs[a][m] - rs[b][m]
+                    if abs(dk) > 0.05 and not np.isnan(dm) and dm != 0:
+                        agree.append(np.sign(dk) == np.sign(dm))
+        if agree:
+            print(f"| {m} | {np.mean(agree):.3f} | {len(agree)} |")
+    print()
     by_kind = defaultdict(list)
     for r in rows:
         by_kind[r["kind"]].append(r)
