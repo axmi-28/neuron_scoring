@@ -36,10 +36,14 @@ nscore/
   examples.py          stratified, held-out scoring sets per pole
   legacy.py            replica of Neuronpedia's current example selection + metric (for comparison)
   llm.py               MLX backend: slot logprobs (no generation) + generation
-  metrics.py           correlation / AUPRC / AUROC / balanced accuracy
+  metrics.py           correlation / AUPRC / AUROC / balanced accuracy / permutation falsifier
+  calibrate.py         per-neuron null calibration (z / percentile vs. other neurons' labels)
+  augment.py           Tier 1.5: label-independent related + sibling-topic texts, run through the subject
   subject.py           read/overwrite one MLP neuron in the subject model (Qwen3-8B, MLX 8-bit)
   scorers/
-    simulation.py      Tier 1: all-at-once logprob simulation (0-9 per token)
+    simulation.py      Tier 1: all-at-once logprob simulation (0-9 per token; placeholder unknown/zero/self)
+                       + simulate_examples: one 0-9 rating per example, prefix KV-cached (cheapest, API-friendly)
+    listwise.py        all labels of a neuron in one prompt, letter logprobs (relative only)
     output.py          logit_fit for STEERING labels
     contrastive.py     Tier 2: generate positives / near-misses, run the subject model
     substitution.py    Tier 3: KL recovery (simulated activations patched in) with perfect-reader ceiling
@@ -49,7 +53,12 @@ scripts/
   make_variants.py     broader / narrower / paraphrase variants of labels
   run_sanity.py        meta-eval: sanity variants + wrong pole
   run_output.py        meta-eval for logit_fit
-  analyze_matching.py  tables
+  run_contrastive.py   Tier 2 eval;  run_kl.py  Tier 3 reference;  build_aug.py  Tier 1.5 sets
+  run_listwise.py      listwise judge on matching + sanity
+  run_select.py        Goodhart check: pick the best of N generated labels by the cheap score, verify with Tier 2
+  rank_demo.py         the product view: rank every label of a neuron
+  analyze_*.py         matching tables, budget/reliability, calibration, scorer ensembles
+  make_tables.py       regenerate docs/RESULTS_TABLES.md
 integration/           patch + reference endpoint for Neuronpedia
 results/               raw jsonl outputs of every run
 ```
