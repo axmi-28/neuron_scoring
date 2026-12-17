@@ -17,7 +17,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--sim", default="qwen3-4b-it")
 ap.add_argument("--judge", default="qwen3-4b-it")
 ap.add_argument("--n-null", type=int, default=3)
-ap.add_argument("--mode", default="token", choices=["token", "exl"])
+ap.add_argument("--mode", default="both", choices=["token", "exl", "both"])
 ap.add_argument("neurons", nargs="+")
 args = ap.parse_args()
 rows = {(r["layer"], r["index"]): r for r in (json.loads(l) for l in open(ROOT / "data" / "neurons.jsonl"))}

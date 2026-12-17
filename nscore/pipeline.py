@@ -51,40 +51,48 @@ def _route(e: dict) -> tuple[str, list[str]]:
     return aspect, poles
 
 
-def rank_neuron(model: str, layer: int, index: int, explanations: list[dict], sim_path: str, judge_path: str, null_texts: list[str], tie_conf: float = 0.9, cache=None, mode: str = "token") -> list[Ranked]:
+def rank_neuron(model: str, layer: int, index: int, explanations: list[dict], sim_path: str, judge_path: str, null_texts: list[str], tie_conf: float = 0.9, cache=None, mode: str = "both") -> list[Ranked]:
     """`cache(key: dict, fn)` memoizes simulations (e.g. scripts.run_matching.cached_sim); default none.
-    mode: "token" (token-level simulation, score = sim_corr) or "exl" (one rating per example, score = exl_corr;
-    ~4x cheaper and API-friendly)."""
+    mode (ACTIVATION labels):
+      "token": token-level simulation, score = token_auprc (lexical precision; needs prompt logprobs)
+      "exl":   one rating per example, score = exl_auprc (concept coverage; ~4x cheaper, API-friendly)
+      "both":  mean of the two z-scores vs. the null (recommended: complementary biases, RESULTS §11-12)
+    `raw` holds the first metric's raw value; all raw values are in `metrics`."""
     cache = cache or (lambda key, fn: fn())
     rec = fetch_dashboard(model, layer, index)
     dead = neuron_status(rec) == "dead"
     logits = rec.get("logits", {})
     # dashboard logits: [[token_id, token_str, logit], ...] per pole (same lists as Neuronpedia's pos_str/neg_str)
     toks = {"POSITIVE": [x[1] for x in logits.get("pos", [])], "NEGATIVE": [x[1] for x in logits.get("neg", [])]}
-    sims: dict[tuple[str, str], object] = {}
+    sims: dict[tuple[str, str, str], object] = {}
+    kinds = {"token": ["token"], "exl": ["exl"], "both": ["token", "exl"]}[mode]
 
-    def sim(text: str, pole: str):
-        k = (text, pole)
+    def sim(text: str, pole: str, kind: str):
+        k = (text, pole, kind)
         if k not in sims:
             exs = scoring_set(model, layer, index, pole)
-            if mode == "exl":
+            if kind == "exl":
                 sims[k] = cache({"sim": sim_path, "text": text, "n": [layer, index, pole], "set": "v1", "mode": "exl"}, lambda: simulate_examples(text, exs, sim_path))
             else:
                 sims[k] = cache({"sim": sim_path, "fs": 1, "text": text, "n": [layer, index, pole], "set": "v1"}, lambda: simulate(text, exs, sim_path))
         return sims[k]
 
-    def score(aspect: str, text: str, pole: str) -> float:
+    def scores(aspect: str, text: str, pole: str) -> dict[str, float]:
         if aspect == "STEERING":
-            return p_yes(judge_path, text, toks[pole]) if toks[pole] else float("nan")
-        if mode == "exl":
-            return example_metrics(sim(text, pole))["exl_corr"]
-        return sim_metrics(sim(text, pole))["sim_corr"]
+            return {"logit_fit": p_yes(judge_path, text, toks[pole]) if toks[pole] else float("nan")}
+        out = {}
+        if "token" in kinds:
+            out["token_auprc"] = sim_metrics(sim(text, pole, "token"))["token_auprc"]
+        if "exl" in kinds:
+            out["exl_auprc"] = example_metrics(sim(text, pole, "exl"))["exl_auprc"]
+        return out
 
-    null_cache: dict[tuple[str, str], np.ndarray] = {}
+    null_cache: dict[tuple[str, str], dict[str, np.ndarray]] = {}
 
     def null(aspect: str, pole: str) -> np.ndarray:
         if (aspect, pole) not in null_cache:
-            null_cache[(aspect, pole)] = np.array([score(aspect, t, pole) for t in null_texts])
+            ns = [scores(aspect, t, pole) for t in null_texts]
+            null_cache[(aspect, pole)] = {m: np.array([n[m] for n in ns]) for m in ns[0]}
         return null_cache[(aspect, pole)]
 
     out: list[Ranked] = []
@@ -97,12 +105,14 @@ def rank_neuron(model: str, layer: int, index: int, explanations: list[dict], si
             continue
         best = None
         for p in poles:
-            raw = score(aspect, e["description"], p)
+            sc = scores(aspect, e["description"], p)
             nl = null(aspect, p)
-            z = (raw - nl.mean()) / (nl.std() + 1e-3)
+            zs = [(sc[m] - nl[m].mean()) / (nl[m].std() + 1e-3) for m in sc]
+            pcts = [float(np.mean(sc[m] > nl[m]) + 0.5 * np.mean(sc[m] == nl[m])) for m in sc]
+            z = float(np.mean(zs))
             if best is None or z > best[2]:
-                best = (p, raw, z, float(np.mean(raw > nl) + 0.5 * np.mean(raw == nl)))
-        r.pole, r.raw, r.z, r.pct = best
+                best = (p, next(iter(sc.values())), z, float(np.mean(pcts)), sc)
+        r.pole, r.raw, r.z, r.pct, r.metrics = best
         if np.isnan(r.raw):
             r.status = "unscored"
         out.append(r)
@@ -112,7 +122,9 @@ def rank_neuron(model: str, layer: int, index: int, explanations: list[dict], si
         tier = 0
         for prev, cur in zip(group, group[1:]):
             same_pole_sim = aspect == "ACTIVATION" and prev.pole == cur.pole
-            conf = paired_bootstrap(sim(prev.description, prev.pole), sim(cur.description, cur.pole), 300) if same_pole_sim else 1.0
+            # ties judged on the cheapest simulation available (both kinds share the examples)
+            kb = kinds[-1]
+            conf = paired_bootstrap(sim(prev.description, prev.pole, kb), sim(cur.description, cur.pole, kb), 300) if same_pole_sim else 1.0
             if conf >= tie_conf:
                 tier += 1
             cur.tier = tier
