@@ -57,3 +57,8 @@ Running log of the autonomous session (times MST).
   `nscore/pipeline.py::rank_neuron` = routing + pole + null z + tie tiers + dead flag (the product call).
 - **23:15** 4B `zero` format: sim_corr 0.856 vs `unknown` 0.919; no ensemble gain. Format question closed: `unknown`
   for ≥4B. Master queue (`scripts/queue_main.sh`) now running exl → sanity → KL → listwise → baselines → demo → aug → select → contrastive.
+- **23:25** Example-level (`exl`) 4B matching: exl_corr win 0.931, **exl_auroc win 0.963 / top-1 0.93**, NEG 1.00,
+  in 8 min for 200 sims (token-level: 30 min). Raw pooled separability 0.93–0.94 *without* calibration (token-level
+  0.72 raw / 0.87 z): independent per-text ratings don't drift, so the absolute scale means the same on every
+  neuron; null z slightly *hurts* it (0.88–0.90, noisy 3-label null std). Pending: does it pass the
+  broader/narrower sanity tests? (it can't see *which token* fires).
