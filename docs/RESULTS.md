@@ -150,9 +150,18 @@ Alternatives (`simulate(..., placeholder=...)`):
 | `self` (2 passes) | **0.850** | **0.78** | 0.831 | 0.43 → 0.61 |
 | z-mean of `unknown` sim_corr + `zero` token_auprc | **0.887** | **0.78** | | |
 
+| **4B simulator** | `sim_corr` win | top-1 | `token_auprc` win | reliability | raw pooled sep. |
+|---|---|---|---|---|---|
+| `unknown` | **0.919** | 0.85 | **0.887** | **0.74** | 0.72 |
+| `zero` | 0.856 | 0.78 | 0.881 | 0.59 | **0.81** |
+| z-mean of both formats | 0.919 | 0.875 | | | |
+
 `zero` is good for *detection* (token_auprc) but bad for *magnitude* (sim_corr), as expected from the 0-prior.
-Two cheap passes in different formats beat one expensive careful pass; the ensemble is the best 1.7B
-configuration. 4B: see §1 once its runs land.
+With 1.7B, two cheap passes in different formats beat one careful pass (ensemble 0.887). **With 4B the
+standard `unknown` format is best and ensembling adds nothing**: the placeholder problem is a small-model
+artifact. Decision: keep `unknown` (Bills et al. / Neuronpedia's OAI format) for ≥4B simulators. `zero` does
+give better *absolute* calibration (raw pooled separability 0.81 vs 0.72), but z-scoring against nulls removes
+that difference (0.86 vs 0.87).
 
 ## 10. Ties: when is "A ranks above B" trustworthy?
 

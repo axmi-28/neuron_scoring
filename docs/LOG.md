@@ -55,3 +55,5 @@ Running log of the autonomous session (times MST).
 - **22:50** Dead neurons (gate never opens: 4/110, 2 labeled) explain 2 of the 6 4B matching failures →
   `neuron_status`. Paired bootstrap tie detection: ≥0.9 confidence orders 76% of pairs, 97.5% correctly (4B).
   `nscore/pipeline.py::rank_neuron` = routing + pole + null z + tie tiers + dead flag (the product call).
+- **23:15** 4B `zero` format: sim_corr 0.856 vs `unknown` 0.919; no ensemble gain. Format question closed: `unknown`
+  for ≥4B. Master queue (`scripts/queue_main.sh`) now running exl → sanity → KL → listwise → baselines → demo → aug → select → contrastive.
