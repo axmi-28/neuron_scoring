@@ -80,3 +80,24 @@ Neuronpedia scorer. Dates are as reported by the sources.
 - FADE (Puri et al. 2025): clarity / responsiveness / purity / faithfulness; synthetic concept data.
 - DECODE (arXiv 2611.17856): different faithfulness metrics disagree on the same explanation; use metric ensembles.
 - AxBench (Wu et al. 2025): concept detection + steering benchmark.
+
+## How the label sources on Neuronpedia validate their own labels
+
+(From the projects' READMEs / sites, read 2026-12-16; numbers as reported.)
+
+- **Model Mapper** (James Phoenix; `jphoenix-dev/ModelMapper`, LABELLING.md). Labels written from half of a
+  vocabulary sweep (12 template sentences). *Label exam*: a blind judge sees only the description and must pick
+  held-out favourite tokens among surface-matched decoys; pass = AUC ≥ 0.75 **and** AUC − control ≥ 0.20, where
+  the control is the same test with five other neurons' descriptions. Also a generative check, a real-text exam
+  with same-token decoys, graded simulation (median rank correlation: gate 0.65, sides 0.55; other neurons'
+  labels ≈ 0.1) and a **falsifier**: random pseudo-neurons through the same pipeline (≈ 1–4% pass).
+  → Closest existing thing to what we propose: an absolute score *and* a null built from other labels.
+- **neuron-lens** (a9lim, treetown). Labels by Claude Haiku 5.5 from a card of lens reads + top contexts.
+  The displayed confidence has no published formula. README reports detection AUROC 0.75 (lens-only) / 0.87
+  (contexts), blind-catalog AUROC 0.76–0.89 per pole vs. 0.47–0.53 with another pole's label, and token-level
+  correlation **0.16** — i.e. simulation-style correlations for neurons are low in absolute terms, as we find.
+- **Neuron Persona Library**, **Persona Neurons**: steering + "Who are you?" replies judged by Claude Haiku 5.5;
+  weirdness/coherence and reproducibility (92% of clear personas reproduce across batch layouts), not accuracy.
+  → These are STEERING labels; activation scorers do not apply.
+- Leads not yet read: Paulo & Belrose 2025 (arXiv 2507.08473, "list exam"), Shabalin & Piotrowski 2026
+  (arXiv 2610.24521, transcoder features ≈ neurons), Lu et al. 2026 (arXiv 2601.10387, persona judge).

@@ -47,6 +47,27 @@ def firing_threshold(true_by_example: list[np.ndarray], sources: list[str], frac
     return frac * float(np.median(peaks))
 
 
+def permutation_p(sim, n_perm: int = 200, seed: int = 0) -> float:
+    """Falsifier for one score: re-pair predictions with the true activations of *other* examples of the same
+    crop length (a fake neuron with the real marginal), and report P(perm sim_corr >= observed). No extra LLM
+    calls. Analogous to Model Mapper's random pseudo-neurons."""
+    rng = np.random.default_rng(seed)
+    obs = pearson(np.concatenate(sim.expected), np.clip(np.concatenate(sim.true), 0, None))
+    by_len: dict[int, list[int]] = {}
+    for i, t in enumerate(sim.true):
+        by_len.setdefault(len(t), []).append(i)
+    ge = 0
+    for _ in range(n_perm):
+        perm = list(range(len(sim.true)))
+        for ids in by_len.values():
+            sh = rng.permutation(ids)
+            for a, b in zip(ids, sh):
+                perm[a] = b
+        tr = np.clip(np.concatenate([sim.true[perm[i]] for i in range(len(sim.true))]), 0, None)
+        ge += pearson(np.concatenate(sim.expected), tr) >= obs
+    return (ge + 1) / (n_perm + 1)
+
+
 def sim_metrics(sim) -> dict:
     """All metrics for one SimOutput (see scorers/simulation.py)."""
     ev = np.concatenate(sim.expected)
