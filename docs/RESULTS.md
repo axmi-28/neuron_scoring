@@ -22,6 +22,7 @@ meta-evaluations (no human labels). Chance = 0.50 except top-1 (0.20).
 | **example-level simulation, `exl_auprc`** | **~2.3k tok, ~2 s** | 0.94 (0.88) | 0.79 | 0.74 | 0.89 | **0.84** | **0.91 raw** | 1-token top-20 logprobs (any chat API) |
 | **z-mean of `token_auprc` + `exl_auprc`** | ~11k tok | **0.96 (0.93)** | 0.84 | **0.82** | **0.97** | — | 0.93 z | prompt logprobs |
 | listwise judge (all labels at once) | ~0.5 s | 0.93 (0.84) | 0.68 | 0.97 | — | — | relative only | 1-token logprobs |
+| contrastive generation (12 labels) | generation + 16 subject passes | own > unrelated 0.90 (AUROC) | 0.82 | 0.36 | — | — | — | generator + subject model |
 | KL recovery (4B reader) | ~60 s + subject model | own > unrelated 0.60 | 0.60 | 0.67 | — | — | — | subject model with neuron override |
 | `logit_fit` (STEERING labels only) | ~300 tok, ~1 s | 0.78 (0.59) | — | — | 0.80 | — | — | 1-token logprobs |
 
