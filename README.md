@@ -15,12 +15,18 @@ and the `/api/feature` endpoint) with small open-weights models on a laptop (MLX
    neurons have no "near-zero" examples, so detection negatives are just 5 fixed decoy texts.
    → `integration/webapp-pole-aspect.patch` (12 lines) fixes pole/aspect routing.
 2. **Proposed cheap scorer: pole-aware logprob simulation on stratified, held-out dashboard examples.**
-   One forward pass of a small open model per ~8 examples, no generation, no subject model. Metrics:
-   token-level correlation and AUPRC (they pass the too-broad/too-narrow sanity tests; balanced accuracy
-   and AUC don't).
-3. **For STEERING labels: `logit_fit`**, a one-forward-pass judge of whether the pole's promoted tokens
+   One forward pass of a small open model per ~8 examples, no generation, no subject model. With a 4-bit
+   Qwen3-4B simulator it picks a neuron's own label over 4 labels of other neurons 92% of the time (top-1 0.85;
+   NEGATIVE-pole labels 0.97), vs. 81% (NEGATIVE 0.70) for Neuronpedia's current example selection with the
+   same simulator. Correlation / AUPRC on the stratified set penalize too-broad labels; balanced accuracy and
+   AUC on top-heavy samples don't.
+3. **Make scores comparable and honest**: z-score against 3 labels of other neurons scored on the same neuron
+   (pooled separability 0.72 → 0.87), show statistically tied labels as one tier (paired bootstrap: ordered
+   pairs are 97.5% right), and flag dead neurons (3.6% of neurons; some carry labels anyway).
+   `nscore/pipeline.py::rank_neuron` does all of this in one call.
+4. **For STEERING labels: `logit_fit`**, a one-forward-pass judge of whether the pole's promoted tokens
    fit the label, reported against a null of other neurons' tokens.
-4. **Validated with meta-evaluations** that need no human labels: matching (own label vs. other neurons'
+5. **Validated with meta-evaluations** that need no human labels: matching (own label vs. other neurons'
    labels), sanity variants (broader / narrower / wrong pole / paraphrase), agreement with a
    Goodfire-style KL-recovery reference, and contrastive generation run through the real subject model.
 
