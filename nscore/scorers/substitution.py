@@ -42,6 +42,9 @@ def fit_table(levels: np.ndarray, true: np.ndarray, n_levels: int = 10) -> np.nd
     return np.maximum.accumulate(tab)
 
 
+_BASE_CACHE: dict = {}
+
+
 @dataclass
 class KLResult:
     recovery: float
@@ -50,6 +53,7 @@ class KLResult:
     recovery_of_ceiling: float
     damage_zero: float
     n_passages: int
+    lift: float = float("nan")  # (recovery - uninformed) / (ceiling - uninformed)
 
 
 def kl_recovery(
@@ -70,6 +74,11 @@ def kl_recovery(
     table = fit_table(np.concatenate(cs.expected), np.concatenate(cs.true))
     # 2) simulate the passages (same crop as the passages we run through the subject model)
     ps = simulate(explanation, passages, sim_path, **sim_kwargs)
+    # label-independent ceiling: 10 levels = 0 + 9 equal-mass bins of the pole-side true activations
+    ctrue = np.clip(np.concatenate(cs.true), 0, None)
+    pos = ctrue[ctrue > 0]
+    edges = np.quantile(pos, np.linspace(0, 1, 10)) if len(pos) else np.zeros(10)
+    ceil_table = np.array([0.0] + [pos[(pos >= a) & (pos <= b)].mean() if ((pos >= a) & (pos <= b)).any() else (a + b) / 2 for a, b in zip(edges[:-1], edges[1:])])
     dz, ds, dc, du = [], [], [], []
     pole_mean = np.mean([np.clip(t, 0, None)[np.clip(t, 0, None) > 0].mean() for t in ps.true if (t > 0).any()] or [0.0])
     for ex, ev in zip(passages, ps.expected):
@@ -93,15 +102,21 @@ def kl_recovery(
 
         zero = np.zeros(len(ids))
         sim_vals = table[np.clip(np.rint(pred_lv), 0, 9).astype(int)]
-        nearest = table[np.abs(oriented[:, None] - table[None, :]).argmin(1)]
-        dz.append(run(zero))
+        nearest = ceil_table[np.abs(oriented[:, None] - ceil_table[None, :]).argmin(1)]
+        # label-independent runs are cached per passage (they do not depend on the explanation)
+        ck = (layer, neuron, pole, tuple(ids))
+        if ck not in _BASE_CACHE:
+            _BASE_CACHE[ck] = (run(zero), run(nearest), run(np.full(len(ids), pole_mean)))
+        z_, c_, u_ = _BASE_CACHE[ck]
+        dz.append(z_)
         ds.append(run(sim_vals))
-        dc.append(run(nearest))
-        du.append(run(np.full(len(ids), pole_mean)))
+        dc.append(c_)
+        du.append(u_)
     dz_m = float(np.mean(dz)) if dz else float("nan")
 
     def rec(d):
         return 1.0 - float(np.mean(d)) / dz_m if dz and dz_m > 0 else float("nan")
 
     r, c = rec(ds), rec(dc)
-    return KLResult(recovery=r, ceiling=c, uninformed=rec(du), recovery_of_ceiling=r / c if c and c > 0 else float("nan"), damage_zero=dz_m, n_passages=len(dz))
+    u = rec(du)
+    return KLResult(recovery=r, ceiling=c, uninformed=u, recovery_of_ceiling=r / c if c and c > 0 else float("nan"), damage_zero=dz_m, n_passages=len(dz), lift=(r - u) / (c - u) if c - u > 1e-6 else float("nan"))

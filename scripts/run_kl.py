@@ -67,7 +67,7 @@ def main():
             key = {"sim": args.sim, "fs": 1, "text": text, "n": [it["layer"], it["index"], it["pole"]], "set": "v1"}
             m = sim_metrics(cached_sim(key, lambda: simulate(text, exs, sim_path)))
             r = kl_recovery(subj, it["layer"], it["index"], it["pole"], text, calib, passages, sim_path)
-            out.write(json.dumps({"item": n, "kind": kind, "layer": it["layer"], "index": it["index"], "pole": it["pole"], "text": text, "kl_recovery": r.recovery, "kl_ceiling": r.ceiling, "kl_uninformed": r.uninformed, "kl_of_ceiling": r.recovery_of_ceiling, "damage_zero": r.damage_zero, "n_passages": r.n_passages, **m}) + "\n")
+            out.write(json.dumps({"item": n, "kind": kind, "layer": it["layer"], "index": it["index"], "pole": it["pole"], "text": text, "kl_recovery": r.recovery, "kl_ceiling": r.ceiling, "kl_uninformed": r.uninformed, "kl_of_ceiling": r.recovery_of_ceiling, "kl_lift": r.lift, "damage_zero": r.damage_zero, "n_passages": r.n_passages, **m}) + "\n")
             out.flush()
         print(f"[{n + 1}] {time.time() - t0:.0f}s {v['text'][:60]}", file=sys.stderr)
 
