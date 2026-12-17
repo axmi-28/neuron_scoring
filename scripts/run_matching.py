@@ -27,7 +27,7 @@ from nscore.examples import scoring_set  # noqa: E402
 from nscore.legacy import legacy_metrics, legacy_set  # noqa: E402
 from nscore.metrics import sim_metrics  # noqa: E402
 from nscore.models import resolve  # noqa: E402
-from nscore.scorers.simulation import simulate  # noqa: E402
+from nscore.scorers.simulation import example_metrics, simulate, simulate_examples  # noqa: E402
 
 SIM_CACHE = ROOT / "data" / "cache" / "sim"
 
@@ -67,6 +67,7 @@ def main():
     ap.add_argument("--fewshot", type=int, default=1)
     ap.add_argument("--placeholder", default="unknown")
     ap.add_argument("--no-legacy", action="store_true")
+    ap.add_argument("--mode", default="token", choices=["token", "exl"], help="exl = one rating per example (cheap)")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
     model_path = resolve(args.sim)
@@ -76,7 +77,9 @@ def main():
     rng.shuffle(items)
     items = items[: args.n_items]
     pool = items_from(rows)
-    tag = "" if args.placeholder == "unknown" else f"_ph-{args.placeholder}"
+    tag = ("" if args.placeholder == "unknown" else f"_ph-{args.placeholder}") + ("_exl" if args.mode == "exl" else "")
+    if args.mode == "exl":
+        args.no_legacy = True
     out = Path(args.out or ROOT / "results" / f"matching_{args.sim}{tag}.jsonl")
     ph = {} if args.placeholder == "unknown" else {"ph": args.placeholder}
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -90,15 +93,21 @@ def main():
             best = None
             for pole in poles:
                 exs = scoring_set("qwen3-8b", it["layer"], it["index"], pole)
-                key = {"sim": args.sim, "fs": args.fewshot, "text": c["text"], "n": [it["layer"], it["index"], pole], "set": "v1", **ph}
-                s = cached_sim(key, lambda: simulate(c["text"], exs, model_path, fewshot=bool(args.fewshot), placeholder=args.placeholder))
-                m = sim_metrics(s)
+                if args.mode == "exl":
+                    key = {"sim": args.sim, "text": c["text"], "n": [it["layer"], it["index"], pole], "set": "v1", "mode": "exl"}
+                    m = example_metrics(cached_sim(key, lambda: simulate_examples(c["text"], exs, model_path)))
+                    m["sim_corr"] = m["exl_corr"]
+                else:
+                    key = {"sim": args.sim, "fs": args.fewshot, "text": c["text"], "n": [it["layer"], it["index"], pole], "set": "v1", **ph}
+                    s = cached_sim(key, lambda: simulate(c["text"], exs, model_path, fewshot=bool(args.fewshot), placeholder=args.placeholder))
+                    m = sim_metrics(s)
                 if best is None or m["sim_corr"] > best["sim_corr"]:
                     best = {**m, "scored_pole": pole}
             # legacy protocol ignores the pole field (only np_min flips)
             if args.no_legacy:
                 row = {"item": n, "kind": kind, "layer": it["layer"], "index": it["index"], "item_pole": it["pole"], "item_type": it["type"], "cand_type": c["type"], "text": c["text"], **best}
                 f.write(json.dumps(row) + "\n")
+                f.flush()
                 continue
             lex = legacy_set("qwen3-8b", it["layer"], it["index"], it["type"])
             lkey = {"sim": args.sim, "fs": args.fewshot, "text": c["text"], "n": [it["layer"], it["index"], it["type"] == "np_min-act-logits"], "set": "legacy"}

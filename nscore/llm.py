@@ -103,3 +103,29 @@ def generate(path: str, system: str, user: str, max_tokens: int = 800, temp: flo
     except TypeError:
         prompt = tok.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False)
     return _gen(model, tok, prompt=prompt, max_tokens=max_tokens, sampler=make_sampler(temp=temp), verbose=False)
+
+
+def prefix_then_suffixes(path: str, prefix: list[int], suffixes: list[list[int]], answer_ids: list[int]) -> tuple[np.ndarray, int]:
+    """Run `prefix` once, then each suffix on top of the cached prefix (trimmed back after each), and return the
+    distribution over `answer_ids` for the token following each suffix: [n_suffixes, n_answers]. Also returns
+    the number of tokens actually processed."""
+    from mlx_lm.models.cache import make_prompt_cache, trim_prompt_cache
+
+    model, _ = load(path)
+    inner = model.model
+    cache = make_prompt_cache(model)
+    h = inner(mx.array(prefix)[None], cache=cache)
+    mx.eval(h)
+    tied = getattr(model.args, "tie_word_embeddings", False)
+    out, n_tok = [], len(prefix)
+    for suf in suffixes:
+        h = inner(mx.array(suf)[None], cache=cache)
+        last = h[0, -1:]
+        full = (inner.embed_tokens.as_linear(last) if tied else model.lm_head(last)).astype(mx.float32)
+        sub = full[:, mx.array(answer_ids)] - mx.logsumexp(full, axis=-1, keepdims=True)
+        mx.eval(sub)
+        p = np.exp(np.array(sub))[0]
+        out.append(p / max(p.sum(), 1e-12))
+        n_tok += len(suf)
+        trim_prompt_cache(cache, len(suf))
+    return np.array(out), n_tok

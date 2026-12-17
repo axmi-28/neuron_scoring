@@ -86,3 +86,26 @@ Cost: ~300 prompt tokens, ~1 s per label on the laptop.
 ## 6. Contrastive generation (Tier 2) — _queued_
 
 ## 7. Label-independent augmentation (Tier 1.5) — _queued_
+
+## 8. Cross-neuron comparability: per-neuron null calibration
+
+Sorting the ~10 labels *of one neuron* needs only within-neuron ranking, but a global "this label is good"
+threshold (badges, filters, leaderboards across sources) needs scores that mean the same thing on every
+neuron. Raw simulation scores do not: an easy, monosemantic neuron gives even mediocre labels high
+correlation, and a dense, polysemantic one caps every label low.
+
+Test: pool all (own, unrelated) pairs and ask how well **one global threshold** separates own labels from
+unrelated ones (pooled AUROC). Calibrate each label's score against a per-neuron null made of other
+neurons' labels scored on this neuron (3 nulls, leave-one-out so a label is never in its own null):
+
+| 1.7B simulator | raw | z vs. null | percentile vs. null |
+|---|---|---|---|
+| `sim_corr` (`unknown` format) | 0.650 | **0.778** | 0.731 |
+| `token_auprc` (`unknown` format) | 0.647 | **0.798** | 0.744 |
+| `token_auprc` (`zero` format) | 0.643 | **0.801** | 0.756 |
+
+Within-neuron ranking is unchanged by calibration (it is monotone per neuron), but pooled separability goes
+from 0.65 to ~0.80. Cost: 3 extra simulations per neuron, *shared by all labels of that neuron* and cacheable
+(null labels are fixed, label-independent). `nscore/calibrate.py` has `NullTable` (global percentile table) and
+`per_neuron_percentile`. Recommendation: store `score_raw` and `score_z` and display `z` (or its percentile
+against a global null table) when comparing across neurons.

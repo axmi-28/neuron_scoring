@@ -13,7 +13,7 @@ from collections import defaultdict
 
 import numpy as np
 
-METRICS = ["sim_corr", "sim_corr_top", "token_auprc", "ex_corr", "ex_auprc", "ex_auroc", "top_vs_rest_auroc", "legacy_bacc", "legacy_auroc"]
+METRICS = ["sim_corr", "exl_corr", "exl_auprc", "exl_auroc", "sim_corr_top", "token_auprc", "ex_corr", "ex_auprc", "ex_auroc", "top_vs_rest_auroc", "legacy_bacc", "legacy_auroc"]
 
 
 def load(path):

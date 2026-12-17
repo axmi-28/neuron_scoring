@@ -33,11 +33,11 @@ Running log of the autonomous session (times MST).
 - **21:58** New: label-independent augmentation (`nscore/augment.py`): generator writes related +
   sibling-topic variants of the top examples, subject model labels them. Wine neuron: beer/kombucha/café
   texts ≈ 0.3–4.8 vs wine texts 9–24 → real hard negatives for too-broad labels. Queued sanity on aug set.
-- **22:05** Found the simulator format problem: with the `unknown` placeholder only ~1% (1.7B) / ~5% (4B)
+- **21:55** Found the simulator format problem: with the `unknown` placeholder only ~1% (1.7B) / ~5% (4B)
   of probability is on digits; renormalized levels drift by chunk (1.7B predicts ~3/9 on unrelated text).
   Alternatives: `zero` (rows teacher-forced to 0, mass 1.0) and `self` (two-pass). 4B mini-test: zero gives
   the sharpest separation (pandas neuron: precise label 0.40 vs unrelated −0.01). 1.7B matching with zero:
   token_auprc 0.85 (↑) but sim_corr 0.72 (↓). Killed the 1.7B KL run (format-limited); will redo with 4B.
-- **22:20** Null calibration (`nscore/calibrate.py`): pooled own-vs-unrelated AUROC with one global threshold:
+- **22:00** Null calibration (`nscore/calibrate.py`): pooled own-vs-unrelated AUROC with one global threshold:
   raw 0.65 → per-neuron z vs 3 leave-one-out null labels 0.78–0.80. Raw scores are not comparable across
   neurons; a tiny per-neuron null fixes most of it.

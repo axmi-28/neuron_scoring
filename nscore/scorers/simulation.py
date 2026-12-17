@@ -154,3 +154,41 @@ def _simulate(explanation, examples, model_path, per_prompt, before, after, fews
         seconds=secs,
         mass=float(np.mean(np.concatenate(mass_all))) if mass_all else float("nan"),
     )
+
+
+EX_INSTRUCTIONS = """We are studying one neuron. Its explanation:
+"{explanation}"
+
+For each text, rate how strongly the neuron fires ANYWHERE in the text, from 0 (not at all) to 9 (as strongly as it ever fires). The neuron is silent (0) on most texts; it fires only where the explanation applies."""
+
+
+def simulate_examples(explanation: str, examples: list[Example], model_path: str, before: int = 24, after: int = 8) -> SimOutput:
+    """Example-level simulation (cheaper): one digit per example, prefix KV-cached once.
+    `expected[i]` is a length-1 array with E[level] for example i; `true[i]` is the crop's true activations."""
+    import time as _t
+
+    t0 = _t.time()
+    digit_ids = [llm.encode(model_path, d)[0] for d in DIGITS]
+    prefix = llm.chat_prefix_ids(model_path, SYSTEM, EX_INSTRUCTIONS.format(explanation=explanation.strip()))
+    crops = [window(ex, before, after) for ex in examples]
+    suffixes = [llm.encode(model_path, "Text: " + "".join(t).replace("\n", " ") + "\nRating (0-9): ") for t, _ in crops]
+    probs, n_tok = llm.prefix_then_suffixes(model_path, prefix, suffixes, digit_ids)
+    ev = probs @ np.arange(10)
+    return SimOutput(
+        expected=[np.array([e]) for e in ev],
+        p_fire=[np.array([1 - p[0]]) for p in probs],
+        true=[a for _, a in crops],
+        sources=[ex.source for ex in examples],
+        n_prompt_tokens=n_tok,
+        seconds=_t.time() - t0,
+        mass=1.0,
+    )
+
+
+def example_metrics(sim: SimOutput) -> dict:
+    from nscore.metrics import auprc, auroc, firing_threshold, pearson
+
+    pred = np.array([e[0] for e in sim.expected])
+    peak = np.array([max(t.max(), 0) for t in sim.true])
+    thr = firing_threshold(sim.true, sim.sources)
+    return {"exl_corr": pearson(pred, peak), "exl_auprc": auprc(pred, peak >= thr), "exl_auroc": auroc(pred, peak >= thr), "prompt_tokens": sim.n_prompt_tokens, "seconds": sim.seconds}
