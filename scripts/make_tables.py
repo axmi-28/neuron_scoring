@@ -79,7 +79,12 @@ def main():
     for p in sorted(res.glob("output_*.jsonl")):
         parts.append(output_table(p))
     for p in sorted(res.glob("kl_*.jsonl")):
-        parts.append(kl_table(p))
+        sim = "qwen3-4b-it" if "4b" in p.name else "qwen3-1.7b"
+        parts.append(run("scripts/analyze_kl.py", str(p.relative_to(ROOT)), sim))
+    for p in sorted(res.glob("listwise_*.jsonl")):
+        parts.append(f"\n## {p.relative_to(ROOT)}\n\n```\n" + run("scripts/run_listwise.py", "--summarize", str(p.relative_to(ROOT))) + "```\n")
+    for p in sorted(res.glob("baselines_*.jsonl")):
+        parts.append(f"\n## {p.relative_to(ROOT)}\n\n```\n" + run("scripts/run_baselines.py", "--summarize", str(p.relative_to(ROOT))) + "```\n")
     for p in sorted(res.glob("contrastive_*.jsonl")):
         parts.append(run("scripts/run_contrastive.py", "--summarize", str(p.relative_to(ROOT))))
     for p in sorted(res.glob("budget_*.md")):
