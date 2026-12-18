@@ -51,6 +51,8 @@ and the `/api/feature` endpoint) with small open-weights models on a laptop (MLX
    - **Steered tokens** (what the model writes when the pole is pushed) rank STEERING labels no better than the
      stored logit-lens tokens (0.81 vs 0.80): keep `logit_fit` on stored tokens.
 
+Overview of the current state and the plan (for Neuronpedia): [Scoring neuron explanations on Neuronpedia](https://claude.ai/artifact/7NsmwH3CYC1K7iJjghdL6c) (private draft); dashboard mockup: [Scored neuron label mockups](https://claude.ai/artifact/DQSNunFPbQwLebmT2v9ynx).
+
 See **[docs/RESULTS.md](docs/RESULTS.md)** for numbers, **[docs/DESIGN.md](docs/DESIGN.md)** for the audit and
 proposal, **[docs/LITERATURE.md](docs/LITERATURE.md)** for related work, **[docs/INTEGRATION.md](docs/INTEGRATION.md)**
 for how this would land in Neuronpedia, and **[docs/LOG.md](docs/LOG.md)** for the work log.
