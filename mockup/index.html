@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scored neuron label mockups</title>
-<meta name="claude:search" content="Mockup of neuron dashboards for eight Qwen3-8B MLP neurons: highlighted top and bottom activating text, promoted tokens, and every label as currently listed, beside the same labels scored by a proposed pipeline. Labels are grouped by input vs. steering and by positive vs. negative pole, ranked with tie tiers, and shown with a held-out predicted-versus-true breakdown. Resembles an interpretability feature dashboard.">
+<meta name="claude:search" content="Mockup of neuron dashboards for eight Qwen3-8B MLP neurons: highlighted top and bottom activating text, promoted tokens, and every label as currently listed, beside the same labels scored by a proposed pipeline, with coverage and false-alarm diagnostics. Labels are grouped by input vs. steering and by positive vs. negative pole, ranked with tie tiers, and shown with a held-out predicted-versus-true breakdown. Resembles an interpretability feature dashboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
@@ -74,7 +74,7 @@ footer{font-size:14px;color:var(--mute)}
 </main>
 <footer class="band" style="padding-top:0">
 <div class="wrap">
-<p>Activations and labels: public Neuronpedia dashboards and <code>/api/feature</code> for qwen3-8b. Scores: 4-bit Qwen3-4B simulator / judge (<code>nscore/pipeline.py</code>, mode “both”). Rank = tier: labels sharing a number are statistically tied (paired bootstrap &lt; 0.9). Mockup only; not a Neuronpedia page.</p>
+<p>Activations and labels: public Neuronpedia dashboards and <code>/api/feature</code> for qwen3-8b. Scores: 4-bit Qwen3-4B simulator / judge (<code>nscore/pipeline.py</code>, mode “both”). Rank = tier: labels sharing a number are statistically tied (paired bootstrap &lt; 0.9). Coverage = held-out firing texts the label rates at least 4.5 of 9; quiet texts = low quantile bands and the opposite pole. Mockup only; not a Neuronpedia page.</p>
 </div>
 </footer>
 <script>
@@ -110,7 +110,8 @@ function group(rows,aspect,pole){
   const title=`${aspect==='ACTIVATION'?'What makes it fire':'What it does when steered'} · ${poleWord(pole)} pole`;
   const body=g.map(r=>{
     const z=r.z??0,w=Math.max(0,Math.min(z/20,1))*100;
-    const m=r.metrics,mt=aspect==='ACTIVATION'?`token AUPRC ${m.token_auprc} · example AUPRC ${m.exl_auprc}`:`P(fits promoted tokens) ${m.logit_fit}`;
+    const m=r.metrics,pc=v=>v==null?'–':Math.round(v*100)+'%';
+    const mt=aspect==='ACTIVATION'?`covers ${pc(m.recall)} of strong firings · claims ${pc(m.false_alarm)} of quiet texts${m.false_alarm_opp>=0.5?' · <b>also claims most opposite-pole texts</b>':''} · finds the token ${pc(m.localization)}`:`P(fits promoted tokens) ${m.logit_fit}`;
     const weak=z<=0||r.pct<0.67;
     return `<div class="row"><div class="rk">${r.tier+1}${counts[r.tier]>1?'<small>tied</small>':''}</div>
       <div>${esc(r.description)}<div class="src">${esc(r.source)}</div>${weak?'<div class="flag">Not clearly better than unrelated labels</div>':''}</div>

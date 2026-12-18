@@ -120,3 +120,26 @@ def paired_bootstrap(sim_a, sim_b, n_boot: int = 500, seed: int = 0) -> float:
             t = np.concatenate([tr[i] for i in idx])
             wins += pearson(np.concatenate([ea[i] for i in idx]), t) > pearson(np.concatenate([eb[i] for i in idx]), t)
     return wins / n_boot
+
+
+def label_diagnostics(exl_sim=None, tok_sim=None, cut: float = 4.5) -> dict:
+    """What a reader of the ranking wants to know about one label on one pole (RESULTS §17):
+      recall          share of held-out firing texts the label rates >= `cut` (example-level ratings)
+      false_alarm     share of quiet texts (low bands + opposite pole) rated >= `cut`
+      false_alarm_opp share of opposite-pole texts rated >= `cut` (high = probably the other pole's label)
+      localization    in firing texts, is the token the label predicts highest a firing token (token-level)
+    Magnitude is left out on purpose: labels carry no information about firing size (§17)."""
+    out = {}
+    if exl_sim is not None:
+        pred = np.array([e[0] for e in exl_sim.expected])
+        peak = np.array([max(float(t.max()), 0.0) for t in exl_sim.true])
+        fires = peak >= firing_threshold(exl_sim.true, exl_sim.sources)
+        opp = np.array([s.startswith("anti") for s in exl_sim.sources])
+        out["recall"] = float((pred[fires] >= cut).mean()) if fires.any() else float("nan")
+        out["false_alarm"] = float((pred[~fires] >= cut).mean()) if (~fires).any() else float("nan")
+        out["false_alarm_opp"] = float((pred[opp] >= cut).mean()) if opp.any() else float("nan")
+    if tok_sim is not None:
+        thr = firing_threshold(tok_sim.true, tok_sim.sources)
+        hits = [float(t[int(np.argmax(e))] >= thr) for e, t in zip(tok_sim.expected, tok_sim.true) if t.max() >= thr]
+        out["localization"] = float(np.mean(hits)) if hits else float("nan")
+    return out

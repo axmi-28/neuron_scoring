@@ -90,3 +90,4 @@ Running log of the autonomous session (times MST).
   Ordering replicates; absolute numbers ±0.07–0.08. Added RESULTS §16 and caveat in README.
 - **02:46** Token-level on sample 2: sim_corr 0.869, token_auprc 0.787, z-mean with exl_auprc 0.894 → protocol ordering
   replicates on a second sample. Stopping here.
+- 2026-12-17 (second pass): re-read sources (3 new 2026 papers on what autointerp scores measure); FUNDAMENTALS.md; controls (decomposition, position rule, split-half), false gloss, random offsets, steered tokens; label_diagnostics in pipeline; mockup updated; overview doc.

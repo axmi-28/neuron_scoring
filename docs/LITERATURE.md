@@ -81,6 +81,27 @@ Neuronpedia scorer. Dates are as reported by the sources.
 - DECODE (arXiv 2611.17856): different faithfulness metrics disagree on the same explanation; use metric ensembles.
 - AxBench (Wu et al. 2025): concept detection + steering benchmark.
 
+### 2026: what do the scores actually measure? (read 2026-12-17)
+- **Chen 2026**, *Scoring Explanations Without Reading Them* (arXiv 2610.37676): explanation-free rules match LLM
+  scorers on stored Neuronpedia fuzzing runs (GPT-2 small L8: a mark-count rule 0.969 vs. stored LLM scorers 0.838
+  balanced accuracy; a centre-token rule 0.979). 91.3% of stored activating examples peak on token 9; the centre
+  prior alone reaches pooled r = 0.732. Recommendation: report every score beside the best explanation-free rule;
+  random-offset windows; matched marks. → Our peak-centred crops have the same shortcut (RESULTS §17).
+- **van der Ben et al. 2026**, *Building Fast, Evaluating Slow* (arXiv 2607.19386): methodological variance exceeds
+  architectural variance; the example draw alone is 59% of simulation-score variance on Pythia-160M; detection is
+  the most stable metric. Recommendation: vary draws, report ICC and top-k Jaccard. → our split-half test (§17).
+- **Govind et al. 2026**, *Autointerp Simulation Scores Track Token Naming, Not Explanation Truth* (NeurIPS 2026):
+  2×2 of naming the trigger token × true/false gloss on 16 GemmaScope latents: naming adds +0.305, a false gloss
+  costs 0.021 once the token is named. → our false-gloss test (§18).
+- **leogao 2026**, *Neural networks are not already clean* (LessWrong): "if you can't simulate the neuron in a way
+  that doesn't degrade the model, you don't really understand the neuron"; correlation scoring is "kinda terrible";
+  prefer downstream KL on a large dataset; weak activations matter. Thread: Paulo reports RL on a KL reward for the
+  explainer "largely unsuccessful" at 14B.
+- **Anthropic 2026, part 1** (*Returning to the neuron basis: answering three objections*): blind readout test with
+  control readouts (73% / 31% / 19% related at high / middle / low J-share vs 4–6% for controls); output vectors read
+  with the J-lens because logit-lens reads "are often incoherent before the last layers"; one main concept per sign
+  for most neurons. → steering-token evidence (§19).
+
 ## How the label sources on Neuronpedia validate their own labels
 
 (From the projects' READMEs / sites, read 2026-12-16; numbers as reported.)

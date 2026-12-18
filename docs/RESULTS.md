@@ -419,3 +419,121 @@ The ordering replicates (z-mean ≥ example-level ≥ `sim_corr` > `token_auprc`
 `exl_auprc` > `exl_corr`), but
 absolute numbers move by up to 0.08 between samples of 40: read every number in this document as ±0.07, and
 compare protocols only on the same sample (as all tables above do).
+
+## 17. What a token-level score is made of, shortcuts, and stability (`scripts/analyze_controls.py`)
+
+From the cached 4B simulations of the matching set (40 labels × own + 4 others), no new LLM calls. Full output:
+`results/controls_qwen3-4b-it.md`.
+
+**Decomposition.** A token-level score blends detection (which texts fire), localization (which token in a
+firing text) and magnitude (how strongly):
+
+| component | own > other label (matching) | own label's median |
+|---|---|---|
+| blend: `sim_corr` | 0.92 | 0.10 |
+| blend: `token_auprc` | 0.89 | 0.10 |
+| detection (max over tokens, AUPRC) | 0.85 | 0.51 |
+| localization (top-predicted token fires) | 0.73 | 0.29 |
+| within-text Pearson, firing texts | 0.85 | 0.18 |
+| **magnitude** (Pearson among firing texts) | **0.51** | 0.01 |
+
+Labels carry no usable information about firing size (chance), in line with Goodfire's ~14%. Magnitude is
+noise in any score that includes it; `label_diagnostics` leaves it out.
+
+**Explanation-free rule.** Our windows are cut around the sampled peak (24 tokens before, 8 after), so a rule
+that predicts "fires" at that fixed position, with no label, gets token-level `sim_corr` 0.34 (median) against
+0.10 for the own label, and beats the own label on 97% of items; its localization is 0.89 vs. 0.29. The LLM
+simulator does not use the cue (next paragraph), and within-neuron comparisons are on identical windows, so the
+rankings above are unaffected, but raw token-level levels are not interpretable, and a trained scorer (Jev, or
+a fine-tuned simulator) would learn the cue (Chen 2026 find the same on Neuronpedia's stored fuzzing data).
+Detection is immune: the own label beats the rule's constant on 93%.
+
+**Random-offset windows** (`run_gloss_offset.py offset`, 24 items, own + 2 others): re-cropping every example
+to 33 tokens with the peak at a random position leaves matching unchanged (`sim_corr` 0.90 → 0.90, detection
+0.85 → 0.85, localization 0.78 → 0.77; `token_auprc` 0.94 → 0.83) and the own label's levels about the same,
+while the window-centre rule drops from 0.34 to 0.15. Use random offsets in production: they cost nothing and
+close the shortcut.
+
+**Split-half stability** (30 stratified half/half splits of each neuron-pole's held-out examples; rank the 5
+candidates on each half):
+
+| scorer | Spearman between halves | same label first on both halves | own label first (per half) |
+|---|---|---|---|
+| token `sim_corr` | 0.57 | 0.66 | 0.75 |
+| token `token_auprc` | 0.43 | 0.62 | 0.71 |
+| token-level detection only | 0.24 | 0.42 | 0.58 |
+| **example-level `exl_auprc`** | 0.51 | **0.78** | **0.82** |
+| example-level `exl_corr` | 0.46 | 0.77 | 0.81 |
+| legacy selection (Neuronpedia today), AUROC | 0.25 | 0.43 | 0.52 |
+
+The question a product cares about (is the top label the same on another draw of examples?) is best answered by
+the example-level score; today's selection picks the same top label on both halves 43% of the time. Halves have
+half the data, so full-set stability is higher for all rows.
+
+**Recall and false alarms** (example-level ratings on the sanity variants; "predicts firing" = expected rating
+≥ 4.5; firing = peak ≥ 0.3 × median top peak):
+
+| label | recall | false alarms, quiet texts | false alarms, opposite pole | mean rating firing / quiet |
+|---|---|---|---|---|
+| own | 0.46 | 0.10 | 0.17 | 4.1 / 1.2 |
+| broader | 0.36 | 0.12 | 0.22 | 3.5 / 1.6 |
+| narrower | 0.22 | 0.03 | 0.05 | 2.2 / 0.5 |
+| paraphrase | 0.38 | 0.09 | 0.17 | 3.6 / 1.3 |
+| wrong pole | 0.16 | 0.19 | **0.56** | 1.7 / 1.9 |
+
+The pair diagnoses two of the three failure modes: narrow labels lose recall (lower than own on 71%, ties 24%)
+and wrong-pole labels light up the opposite pole's texts. Broad labels do not show the textbook "high recall,
+many false alarms" with this reader: it rates them lower everywhere. In the UI: "covers X% of strong firings,
+claims Y% of quiet texts", plus a flag when a label fires on the opposite pole (`nscore.metrics.label_diagnostics`,
+now in `rank_neuron`'s metrics).
+
+## 18. False gloss: the right words with the wrong meaning (`run_gloss_offset.py gloss`)
+
+Govind et al. (2026): on token-driven SAE latents, naming the trigger token adds +0.31 to a simulation score
+and a false gloss changes it by only 0.02. Our version: for each of the 38 sanity labels, Qwen3-4B wrote a
+false gloss that reuses the label's words or the explainer examples' peak tokens but claims an unrelated sense
+(`data/false_gloss.jsonl`, e.g. "earth, water, gravity, air as ingredients in a cocktail recipe";
+"flight, aircraft, airspace as hiking trail names in mountain regions"). Fraction of labels where the true label
+beats its false gloss (chance 0.5):
+
+| scorer | own > false gloss | median gap |
+|---|---|---|
+| token `sim_corr` | 0.55 | +0.01 |
+| token `token_auprc` | 0.58 | +0.00 |
+| token-level detection | 0.61 | +0.03 |
+| token-level localization | 0.41 | −0.04 |
+| **example-level `exl_auprc`** | **0.76** | +0.15 |
+| **example-level `exl_corr`** | **0.84** | +0.23 |
+
+Token-level simulation barely reads the meaning of a label: it fires where the named words appear. Rating whole
+texts makes the reader decide whether the text is about what the label says. This is the clearest reason so far
+to make the example-level score the headline (§11, §17) and keep token-level only as a localization column.
+
+## 19. Output side: tokens the steered model writes vs. logit-lens tokens (`scripts/run_steer_tokens.py`)
+
+For each neuron pole, the neuron's activation is overwritten at every position of 16 neutral prompts with
+sign × k × |pole max|, k the smallest of 1, 2, 4, … 32 that moves the next-token distribution by mean KL ≥ 0.25
+nats (matched-KL steering, Gur-Arieh et al. 2025). Steered tokens = the 15 tokens with the largest mean log-prob
+lift among tokens the steered model gives ≥ 1e-4 probability. (Ranking by KL contribution instead was dominated
+by already-likely tokens such as "the" and "|"; dropped.) Examples: 9/10358 negative → wine, 酒, bottle, 喝酒;
+31/645 negative → minutes, seconds, lasted, lifetime; 12/11431 negative → `)\n\n`, `.`, Chapter, lesson.
+
+Same matching protocol as §4 (80 labels, own vs. 4 labels of other neurons of the same aspect, Qwen3-4B judge
+P(yes)):
+
+| labels | evidence | own > other | top-1 | own > wrong pole |
+|---|---|---|---|---|
+| steering (51) | logit-lens tokens (today's `pos_str` / `neg_str`) | 0.80 | 0.63 | 0.83 |
+| steering (51) | tokens the steered model writes | 0.81 | 0.61 | 0.78 |
+| steering (51) | both lists | 0.81 | 0.63 | 0.78 |
+| input (29) | logit-lens tokens | 0.81 | 0.72 | 0.84 |
+| input (29) | steered tokens | 0.79 | 0.62 | 0.86 |
+| input (29) | both lists | 0.84 | 0.69 | 0.89 |
+
+A null result for ranking: on Qwen3-8B the logit-lens list is as good a basis as the steered one, at every depth
+(layers 0–11: 0.79 vs 0.81; 12–23: 0.75 vs 0.75; 24–35: 0.86 vs 0.89; n = 11–25, so all within noise). Labels do
+fit the steered tokens more often in absolute terms (median P(yes) 0.56 vs 0.06), and persona labels (written
+from steering) gain slightly (+0.05) while neuron-lens labels (written from lens reads) do not (−0.01): each
+source is favored by the evidence it was written from, the output-side analog of in-sample scoring. Recommendation:
+keep `logit_fit` on the stored token lists as the cheap score (no subject model needed), and add steered tokens
+when the inference server can produce them, as a second list shown to the reader rather than a different score.

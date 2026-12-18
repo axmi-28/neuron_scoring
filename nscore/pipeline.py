@@ -23,7 +23,7 @@ import numpy as np
 
 from nscore.data import fetch_dashboard, neuron_status
 from nscore.examples import scoring_set
-from nscore.metrics import paired_bootstrap, sim_metrics
+from nscore.metrics import label_diagnostics, paired_bootstrap, sim_metrics
 from nscore.scorers.output import p_yes
 from nscore.scorers.simulation import example_metrics, simulate, simulate_examples
 
@@ -120,6 +120,9 @@ def rank_neuron(model: str, layer: int, index: int, explanations: list[dict], si
             if best is None or z > best[2]:
                 best = (p, next(iter(sc.values())), z, float(np.mean(pcts)), sc)
         r.pole, r.raw, r.z, r.pct, r.metrics = best
+        if aspect == "ACTIVATION" and not np.isnan(r.raw):
+            r.metrics = {**r.metrics, **label_diagnostics(sim(e["description"], r.pole, "exl") if "exl" in kinds else None,
+                                                          sim(e["description"], r.pole, "token") if "token" in kinds else None)}
         if np.isnan(r.raw):
             r.status = "unscored"
         out.append(r)

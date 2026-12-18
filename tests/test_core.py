@@ -57,3 +57,18 @@ def test_permutation_p_detects_real_signal():
     good = SimOutput(expected=[t / 2 + rng.random(20) * 0.1 for t in true], p_fire=[np.zeros(20)] * 30, true=true, sources=["band"] * 30, n_prompt_tokens=0, seconds=0, mass=1)
     bad = SimOutput(expected=[rng.random(20) for _ in true], p_fire=[np.zeros(20)] * 30, true=true, sources=["band"] * 30, n_prompt_tokens=0, seconds=0, mass=1)
     assert permutation_p(good, 100) < 0.05 and permutation_p(bad, 100) > 0.05
+
+
+def test_label_diagnostics():
+    import numpy as np
+
+    from nscore.metrics import label_diagnostics
+    from nscore.scorers.simulation import SimOutput
+
+    true = [np.array([0, 9.0, 0]), np.array([0, 8.0, 0]), np.array([0, 0.1, 0]), np.array([0, 0.2, 0])]
+    src = ["top", "top", "band:0.9-0.99", "anti"]
+    exl = SimOutput([np.array([v]) for v in (8, 2, 1, 7)], [np.array([0.5])] * 4, true, src, 0, 0, 1)
+    d = label_diagnostics(exl_sim=exl)
+    assert d["recall"] == 0.5 and d["false_alarm"] == 0.5 and d["false_alarm_opp"] == 1.0
+    tok = SimOutput([np.array([0, 5, 0]), np.array([5, 0, 0]), np.zeros(3), np.zeros(3)], [np.zeros(3)] * 4, true, src, 0, 0, 1)
+    assert label_diagnostics(tok_sim=tok)["localization"] == 0.5

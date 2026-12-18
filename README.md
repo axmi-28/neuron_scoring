@@ -37,6 +37,20 @@ and the `/api/feature` endpoint) with small open-weights models on a laptop (MLX
    labels), sanity variants (broader / narrower / wrong pole / paraphrase), agreement with a
    Goodfire-style KL-recovery reference, and contrastive generation run through the real subject model.
 
+6. **Second pass (RESULTS §17–19, docs/FUNDAMENTALS.md): what the scores actually measure.**
+   - A token-level score blends detection, localization and magnitude; labels carry *no* information about
+     magnitude (own > other 0.51), and a label-free rule that predicts the window's peak position beats every
+     label on raw token correlation (0.34 vs 0.10), because windows are cut around the peak. Random-offset
+     windows close that shortcut at no cost to the LLM simulator.
+   - **False gloss** (right words, wrong meaning): token-level scores can't tell them apart (0.55–0.58);
+     example-level can (0.76–0.84). The headline should be the example-level score.
+   - **Stability**: across split halves of the examples, the example-level score keeps the same top label 78%
+     of the time; Neuronpedia's current selection 43%.
+   - **Diagnostics** shown next to the rank: coverage of strong firings and false alarms on quiet / opposite-pole
+     texts (`label_diagnostics`); they catch narrow and wrong-pole labels.
+   - **Steered tokens** (what the model writes when the pole is pushed) rank STEERING labels no better than the
+     stored logit-lens tokens (0.81 vs 0.80): keep `logit_fit` on stored tokens.
+
 See **[docs/RESULTS.md](docs/RESULTS.md)** for numbers, **[docs/DESIGN.md](docs/DESIGN.md)** for the audit and
 proposal, **[docs/LITERATURE.md](docs/LITERATURE.md)** for related work, **[docs/INTEGRATION.md](docs/INTEGRATION.md)**
 for how this would land in Neuronpedia, and **[docs/LOG.md](docs/LOG.md)** for the work log.
@@ -70,6 +84,9 @@ scripts/
   run_listwise.py      listwise judge on matching + sanity
   run_select.py        Goodhart check: pick the best of N generated labels by the cheap score, verify with Tier 2
   rank_demo.py         the product view: rank every label of a neuron
+  analyze_controls.py  decomposition, explanation-free rule, split-half stability, recall/false alarms
+  run_gloss_offset.py  false-gloss test + random-offset windows;  run_steer_tokens.py  steered-token evidence
+  build_mockup.py      data for mockup/ (dashboard mockup page)
   analyze_*.py         matching tables, budget/reliability, calibration, scorer ensembles
   make_tables.py       regenerate docs/RESULTS_TABLES.md
 integration/           patch + reference endpoint for Neuronpedia
